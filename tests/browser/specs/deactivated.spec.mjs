@@ -22,7 +22,7 @@ test("deactivated member sees only the deactivated notice, and the portal makes 
 });
 
 test("deactivated member cannot reach any screen by its address, and the database answers their direct reads with nothing", async ({ page, guard }) => {
-  for (const screen of ["finances", "attendance", "admin", "documents", "recordings"]) {
+  for (const screen of ["attendance", "admin", "documents", "recordings"]) {
     await page.goto(SCREEN_PATH[screen]);
     await expect(page.getByRole("heading", { name: "Your access has been deactivated" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(0);
@@ -38,7 +38,7 @@ test("deactivated member cannot reach any screen by its address, and the databas
       out[table] = { status: response.status, rows: await response.json() };
     }
     return out;
-  }, { base: loadState().supabaseUrl, key: loadState().supabaseKey, token: session.access_token, tables: ["finance_expenses", "personal_reimbursements", "finance_documents", "events", "announcements", "resources", "recordings", "attendance_sessions"] });
+  }, { base: loadState().supabaseUrl, key: loadState().supabaseKey, token: session.access_token, tables: ["events", "announcements", "resources", "recordings", "attendance_sessions"] });
   for (const [table, answer] of Object.entries(answers)) {
     expect(answer.status, `${table} status`).toBe(200);
     expect(answer.rows, `${table} rows visible to a deactivated member`).toEqual([]);

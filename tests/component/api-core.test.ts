@@ -1,5 +1,5 @@
 // must() and safeFileName() in lib/api/_core.ts: the one place a Supabase answer becomes its data or an ApiError, and the one rule for a
-// file's name inside a storage path (recordings, attendance proofs and finance documents all use it).
+// file's name inside a storage path (recordings, attendance proofs and resources all use it).
 // (Here and not under node --test because _core.ts imports ../errors without an extension, as the app's code does.)
 import { describe, expect, it } from "vitest";
 import { must, safeFileName } from "../../lib/api/_core";

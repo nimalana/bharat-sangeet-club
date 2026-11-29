@@ -18,7 +18,7 @@
 --                                     "executives" audience on a recording)
 --   recording_notes + notation bucket follow the recording
 --   events, announcements             group scoped
---   attendance-excuses, finance-private  own folder / executives
+--   attendance-excuses                own folder / executives
 begin;
 
 create function test.seen_as(p_user uuid, p_sql text) returns text language plpgsql as $$
@@ -57,7 +57,6 @@ declare
   v_h bigint;
   v_session bigint;
   v_rec1 bigint; v_rec2 bigint; v_rec3 bigint; v_rec4 bigint;
-  v_doc bigint;
   -- the probes: label of the subject, then the SQL that lists the rows seen (label order)
   q_archive text := $q$select coalesce(string_agg(title, ',' order by title collate "C"), '') from public.archive_items where title like 'M77 %'$q$;
   q_archive_obj text := $q$select coalesce(string_agg(split_part(name, '/', 2), ',' order by name collate "C"), '') from storage.objects where bucket_id = 'club-archive' and name like 'm77/%'$q$;
@@ -70,7 +69,6 @@ declare
   q_events text := $q$select coalesce(string_agg(title, ',' order by title collate "C"), '') from public.events where title like 'M77 %'$q$;
   q_announcements text := $q$select coalesce(string_agg(title, ',' order by title collate "C"), '') from public.announcements where title like 'M77 %'$q$;
   q_proof_obj text := $q$select coalesce(string_agg(split_part(name, '/', 4), ',' order by name collate "C"), '') from storage.objects where bucket_id = 'attendance-excuses' and name like '%/m77/%'$q$;
-  q_finance_obj text := $q$select coalesce(string_agg(split_part(name, '/', 3), ',' order by name collate "C"), '') from storage.objects where bucket_id = 'finance-private' and name like '%/m77/%'$q$;
   q_imports text := $q$select coalesce(string_agg(name, ',' order by name collate "C"), '') from public.resource_imports where name like 'M77 %'$q$;
   n bigint;
   message text;
@@ -138,15 +136,12 @@ begin
     ('M77 s2 G',    'b', v_g,  v_exec),
     ('M77 s3 H',    'b', v_h,  v_exec);
 
-  -- an attendance proof of the group member (own folder) and a finance receipt of the group member
+  -- an attendance proof of the group member (own folder)
   perform test.login(v_exec);
   select id into v_session from public.create_attendance_session('subgroup', v_g, 'M77 meeting', now() - interval '2 hours');
   perform public.open_attendance_session(v_session, 30);   -- the roster snapshot: the active members of G
   perform test.logout();
   insert into storage.objects (bucket_id, name) values ('attendance-excuses', v_gm || '/' || v_session || '/m77/proof.png');
-  insert into public.finance_documents (document_type, title, storage_path, mime_type, file_size_bytes, uploaded_by)
-    values ('receipt', 'M77 receipt', v_gm || '/m77/receipt.png', 'image/png', 10, v_gm) returning id into v_doc;
-  insert into storage.objects (bucket_id, name) values ('finance-private', v_gm || '/m77/receipt.png');
 
   -- an import of the group manager, and one of the executive
   insert into public.resource_imports (name, subgroup_id, created_by) values ('M77 import by G manager', v_g, v_gmgr), ('M77 import by exec club-wide', null, v_exec);
@@ -255,7 +250,7 @@ begin
   perform test.expect_seen('announcements', 'deactivated',       v_deact, q_announcements, '');
 
   -- -------------------------------------------------------------------------------------------
-  -- attendance-excuses and finance-private: the owner and executives
+  -- attendance-excuses: the owner and executives
   -- -------------------------------------------------------------------------------------------
   perform test.expect_seen('attendance-excuses objects', 'anon',              null,    q_proof_obj, '');
   perform test.expect_seen('attendance-excuses objects', 'outsider',          v_out,   q_proof_obj, '');
@@ -264,13 +259,6 @@ begin
   perform test.expect_seen('attendance-excuses objects', 'the member itself', v_gm,    q_proof_obj, 'proof.png');
   perform test.expect_seen('attendance-excuses objects', 'executive',         v_exec,  q_proof_obj, 'proof.png');
   perform test.expect_seen('attendance-excuses objects', 'admin',             v_admin, q_proof_obj, 'proof.png');
-  perform test.expect_seen('finance-private objects', 'anon',              null,    q_finance_obj, '');
-  perform test.expect_seen('finance-private objects', 'outsider',          v_out,   q_finance_obj, '');
-  perform test.expect_seen('finance-private objects', 'group manager',     v_gmgr,  q_finance_obj, '');
-  perform test.expect_seen('finance-private objects', 'unrelated manager', v_hmgr,  q_finance_obj, '');
-  perform test.expect_seen('finance-private objects', 'the member itself', v_gm,    q_finance_obj, 'receipt.png');
-  perform test.expect_seen('finance-private objects', 'executive',         v_exec,  q_finance_obj, 'receipt.png');
-  perform test.expect_seen('finance-private objects', 'admin',             v_admin, q_finance_obj, 'receipt.png');
 
   -- -------------------------------------------------------------------------------------------
   -- The metadata of an executives-only row cannot be found by a member who knows the id, a filter or the path

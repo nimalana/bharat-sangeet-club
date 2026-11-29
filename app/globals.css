@@ -43,5 +43,4 @@ button { color:inherit; }
 @import "../features/recordings/recordings.css";
 @import "../features/resources/resources.css";
 @import "../features/attendance/attendance.css";
-@import "../features/finance/finance.css";
 @import "../styles/late.css";

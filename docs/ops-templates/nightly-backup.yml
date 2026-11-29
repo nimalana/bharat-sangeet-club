@@ -8,11 +8,11 @@
 # you trust it. See docs/OWNER_CHECKLIST.md, item 9 ("Backups and point-in-time recovery"), and docs/RUNBOOK.md, section 4.
 #
 # What it does: once a night it makes a dump of the `public` and `auth` schemas of the Supabase project (the rows: members,
-# groups, finance, attendance, audit trails, sign-in accounts), encrypts it, and hands it to a destination that is NOT this
+# groups, attendance, audit trails, sign-in accounts), encrypts it, and hands it to a destination that is NOT this
 # repository and NOT a public download.
 #
 # What it does NOT do:
-#   * It does not copy the files in Storage (receipts, recordings, PDFs, notation). Neither does any database backup.
+#   * It does not copy the files in Storage (recordings, PDFs, notation). Neither does any database backup.
 #   * It does not rotate or expire old copies. Retention is set at the destination (a lifecycle rule on a bucket, or a
 #     cleanup on the drive): the owner's decision, "Backup destination and retention" in OWNER_CHECKLIST.
 #   * It does not prove a copy can be restored. Rehearse that once (RUNBOOK, section 4B).

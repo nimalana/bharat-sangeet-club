@@ -13,13 +13,19 @@ import {
 
 const ROLES = ["member", "executive", "admin"];
 
-// frontend-1: the Finance screen was built but nothing opened it. The menu did
-// not list it and ?page=finances fell back to the overview.
+// The finance screen was removed (finance and reimbursements are not run in the
+// portal). An old bookmark to it lands on the overview, and it is nowhere to be opened.
+test("the removed finance screen is not a section and its old links land on the overview", () => {
+  assert.ok(!SECTIONS.includes("finances"));
+  assert.equal(sectionFromSearch("?page=finances"), "home");
+  assert.equal(sectionFromSearch("?page=finance"), "home");
+  assert.equal(sectionFromSearch("?tab=x&page=finances&folder=3"), "home");
+  for (const role of ROLES) assert.ok(!menuPages(role).includes("finances"), role);
+});
 
-test("?page=finances opens the finance screen", () => {
-  assert.equal(sectionFromSearch("?page=finances"), "finances");
-  assert.equal(sectionFromSearch("?page=finance"), "finances");
-  assert.equal(sectionFromSearch("?tab=x&page=finances&folder=3"), "finances");
+test("?page= opens the screen it names, among other parameters", () => {
+  assert.equal(sectionFromSearch("?page=attendance"), "attendance");
+  assert.equal(sectionFromSearch("?tab=x&page=documents&folder=3"), "documents");
 });
 
 test("every screen the shell can show has an address", () => {
@@ -40,20 +46,27 @@ test("older links and unknown pages still land somewhere sensible", () => {
 
 test("sectionUrl keeps the overview at the bare path", () => {
   assert.equal(sectionUrl("/", "home"), "/");
-  assert.equal(sectionUrl("/", "finances"), "/?page=finances");
+  assert.equal(sectionUrl("/", "attendance"), "/?page=attendance");
 });
 
-test("the finance section renders for every signed-in role", () => {
+test("the shared screens render for every signed-in role", () => {
   for (const role of ROLES) {
-    assert.deepEqual(resolveSection("finances", role), { kind: "render", section: "finances" }, role);
-    assert.ok(canViewSection("finances", role), role);
+    for (const section of ["home", "groups", "calendar", "members", "attendance", "recordings", "documents"]) {
+      assert.deepEqual(resolveSection(section, role), { kind: "render", section }, `${role} / ${section}`);
+    }
   }
 });
 
-test("the finance section is refused when the role is unknown or missing", () => {
+test("a screen is refused when the role is unknown or missing", () => {
   for (const role of [null, undefined, "", "guest", "Admin", "treasurer"]) {
-    assert.deepEqual(resolveSection("finances", role), { kind: "refused", section: "finances" }, String(role));
+    assert.deepEqual(resolveSection("attendance", role), { kind: "refused", section: "attendance" }, String(role));
   }
+});
+
+test("sign-up requests are for executives and admins only", () => {
+  assert.equal(resolveSection("signups", "member").kind, "refused");
+  assert.equal(resolveSection("signups", "executive").kind, "render");
+  assert.equal(resolveSection("signups", "admin").kind, "render");
 });
 
 test("only an admin may open the admin screen, and a refused section is never rendered", () => {
@@ -78,16 +91,15 @@ test("an unknown role can open the overview and nothing else", () => {
   }
 });
 
-test("every role has finances in its menu, in the top bar order, and only admins see Admin", () => {
+test("every role's menu is in the top bar order, and only admins see Admin", () => {
   for (const role of ROLES) {
     const pages = menuPages(role);
-    assert.ok(pages.includes("finances"), `${role} menu lists finances`);
     assert.equal(pages.includes("admin"), role === "admin", `${role} menu lists admin only for admins`);
     assert.equal(new Set(pages).size, pages.length, `${role} menu lists no page twice`);
   }
-  assert.deepEqual(menuPages("member"), ["home", "calendar", "members", "recordings", "documents", "groups", "attendance", "finances"]);
-  assert.deepEqual(menuPages("executive").slice(-2), ["finances", "signups"]);
-  assert.deepEqual(menuPages("admin").slice(-3), ["finances", "signups", "admin"]);
+  assert.deepEqual(menuPages("member"), ["home", "calendar", "members", "recordings", "documents", "groups", "attendance"]);
+  assert.deepEqual(menuPages("executive").slice(-1), ["signups"]);
+  assert.deepEqual(menuPages("admin").slice(-2), ["signups", "admin"]);
 });
 
 test("the menu lists exactly the pages a role may open", () => {
@@ -106,9 +118,9 @@ test("every menu page has a label and a menu group", () => {
       for (const page of group.pages) assert.ok(SECTION_LABELS[page], page);
     }
   }
-  // Members' finances are their own requests, so they are not labelled club-wide.
-  const memberFinance = menuGroups("member").find((group) => group.pages.includes("finances"));
-  assert.equal(memberFinance.clubWide, false);
-  const execFinance = menuGroups("executive").find((group) => group.pages.includes("finances"));
-  assert.equal(execFinance.title, "MANAGE CLUB");
+  // Members open neither page of "Manage club", so they do not get the group at all.
+  assert.ok(!menuGroups("member").some((group) => group.title === "MANAGE CLUB"));
+  const manage = menuGroups("executive").find((group) => group.pages.includes("signups"));
+  assert.equal(manage.title, "MANAGE CLUB");
+  assert.equal(manage.clubWide, true);
 });

@@ -1,5 +1,5 @@
 {
- "generatedFrom": "bldytniesexkwbtyinsi (test) on 2026-11-27 after all 63 migrations, by inventory.sql; then edited by hand for 20261128020000 to 20261128029000 (register_finance_document, finance_expenses.rejected_by and rejected_at): regenerate it once those are applied",
+ "generatedFrom": "bldytniesexkwbtyinsi (test) on 2026-11-27 after all 63 migrations, by inventory.sql; then edited by hand for 20261128020000 to 20261128029000 (register_finance_document, finance_expenses.rejected_by and rejected_at): regenerate it once those are applied; finance tables, functions and the finance-private bucket removed by hand for 20261129000000",
  "tables": [
   {
    "name": "admin_audit_log",
@@ -202,168 +202,6 @@
    "anonGrants": []
   },
   {
-   "name": "finance_audit_log",
-   "rls": true,
-   "columns": [
-    "id",
-    "entity_type",
-    "entity_id",
-    "action",
-    "actor_id",
-    "before_data",
-    "after_data",
-    "created_at"
-   ],
-   "anonGrants": []
-  },
-  {
-   "name": "finance_claim_documents",
-   "rls": true,
-   "columns": [
-    "claim_id",
-    "document_id"
-   ],
-   "anonGrants": []
-  },
-  {
-   "name": "finance_documents",
-   "rls": true,
-   "columns": [
-    "id",
-    "document_type",
-    "title",
-    "storage_path",
-    "mime_type",
-    "file_size_bytes",
-    "payment_card_last4",
-    "statement_period_start",
-    "statement_period_end",
-    "uploaded_by",
-    "created_at"
-   ],
-   "anonGrants": []
-  },
-  {
-   "name": "finance_expense_documents",
-   "rls": true,
-   "columns": [
-    "expense_id",
-    "document_id"
-   ],
-   "anonGrants": []
-  },
-  {
-   "name": "finance_expenses",
-   "rls": true,
-   "columns": [
-    "id",
-    "description",
-    "vendor",
-    "amount",
-    "purchase_date",
-    "category",
-    "paid_by",
-    "paid_by_member_id",
-    "payment_card_last4",
-    "subgroup_id",
-    "club_event_id",
-    "event_related",
-    "event_name",
-    "event_starts_at",
-    "event_attendee_count",
-    "event_schedule",
-    "status",
-    "notes",
-    "created_by",
-    "approved_by",
-    "approved_at",
-    "void_reason",
-    "created_at",
-    "updated_at",
-    "voided_by",
-    "voided_at",
-    "rejected_by",
-    "rejected_at"
-   ],
-   "anonGrants": []
-  },
-  {
-   "name": "finance_payments",
-   "rls": true,
-   "columns": [
-    "id",
-    "direction",
-    "purpose",
-    "amount",
-    "description",
-    "category",
-    "account_name",
-    "counterparty",
-    "payment_date",
-    "cleared_date",
-    "status",
-    "expense_id",
-    "reimbursement_id",
-    "funding_claim_id",
-    "transfer_group_id",
-    "legacy_transaction_id",
-    "created_by",
-    "voided_by",
-    "voided_at",
-    "void_reason",
-    "created_at",
-    "updated_at"
-   ],
-   "anonGrants": []
-  },
-  {
-   "name": "finance_reimbursement_documents",
-   "rls": true,
-   "columns": [
-    "reimbursement_id",
-    "document_id"
-   ],
-   "anonGrants": []
-  },
-  {
-   "name": "funding_claim_expenses",
-   "rls": true,
-   "columns": [
-    "claim_id",
-    "expense_id",
-    "claimed_amount",
-    "created_at"
-   ],
-   "anonGrants": []
-  },
-  {
-   "name": "funding_claims",
-   "rls": true,
-   "columns": [
-    "id",
-    "title",
-    "funder_name",
-    "award_reference",
-    "heellife_reference",
-    "requested_amount",
-    "approved_amount",
-    "received_amount",
-    "submission_deadline",
-    "status",
-    "notes",
-    "submitted_at",
-    "reviewed_at",
-    "created_by",
-    "updated_by",
-    "created_at",
-    "updated_at",
-    "void_reason",
-    "voided_by",
-    "voided_at"
-   ],
-   "anonGrants": []
-  },
-  {
    "rls": true,
    "name": "member_deactivations",
    "columns": [
@@ -371,29 +209,6 @@
     "deactivated_at",
     "deactivated_by",
     "reason"
-   ],
-   "anonGrants": []
-  },
-  {
-   "name": "personal_reimbursements",
-   "rls": true,
-   "columns": [
-    "id",
-    "expense_id",
-    "member_id",
-    "requested_amount",
-    "approved_amount",
-    "status",
-    "member_note",
-    "review_note",
-    "reviewed_by",
-    "reviewed_at",
-    "paid_at",
-    "created_at",
-    "updated_at",
-    "void_reason",
-    "voided_by",
-    "voided_at"
    ],
    "anonGrants": []
   },
@@ -587,38 +402,9 @@
     "archived_by"
    ],
    "anonGrants": []
-  },
-  {
-   "name": "transactions",
-   "rls": true,
-   "columns": [
-    "id",
-    "description",
-    "amount",
-    "category",
-    "transaction_date",
-    "receipt_path",
-    "created_by",
-    "created_at"
-   ],
-   "anonGrants": []
   }
  ],
  "functions": [
-  {
-   "name": "add_funding_claim_expense",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_claim_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_expense_id",
-     "type": "bigint"
-    }
-   ]
-  },
   {
    "name": "add_subgroup_member",
    "anonExecute": false,
@@ -778,40 +564,6 @@
    ]
   },
   {
-   "name": "create_funding_claim",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_title",
-     "type": "text"
-    },
-    {
-     "name": "p_funder_name",
-     "type": "text"
-    },
-    {
-     "name": "p_award_reference",
-     "type": "text"
-    },
-    {
-     "name": "p_heellife_reference",
-     "type": "text"
-    },
-    {
-     "name": "p_submission_deadline",
-     "type": "date"
-    },
-    {
-     "name": "p_notes",
-     "type": "text"
-    },
-    {
-     "name": "p_expense_ids",
-     "type": "bigint[]"
-    }
-   ]
-  },
-  {
    "name": "create_subgroup",
    "anonExecute": false,
    "args": [
@@ -916,11 +668,6 @@
    ]
   },
   {
-   "name": "get_finance_summary",
-   "anonExecute": false,
-   "args": []
-  },
-  {
    "name": "get_portal_bootstrap",
    "anonExecute": false,
    "args": []
@@ -965,204 +712,6 @@
    ]
   },
   {
-   "name": "pay_personal_reimbursement",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_reimbursement_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_payment_date",
-     "type": "date"
-    },
-    {
-     "name": "p_account_name",
-     "type": "text"
-    }
-   ]
-  },
-  {
-   "name": "record_club_expense",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_description",
-     "type": "text"
-    },
-    {
-     "name": "p_vendor",
-     "type": "text"
-    },
-    {
-     "name": "p_amount",
-     "type": "numeric"
-    },
-    {
-     "name": "p_purchase_date",
-     "type": "date"
-    },
-    {
-     "name": "p_category",
-     "type": "text"
-    },
-    {
-     "name": "p_account_name",
-     "type": "text"
-    },
-    {
-     "name": "p_payment_card_last4",
-     "type": "text"
-    },
-    {
-     "name": "p_subgroup_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_club_event_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_event_related",
-     "type": "boolean"
-    },
-    {
-     "name": "p_event_name",
-     "type": "text"
-    },
-    {
-     "name": "p_event_starts_at",
-     "type": "timestamp with time zone"
-    },
-    {
-     "name": "p_event_attendee_count",
-     "type": "integer"
-    },
-    {
-     "name": "p_event_schedule",
-     "type": "text"
-    }
-   ]
-  },
-  {
-   "name": "record_finance_income",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_description",
-     "type": "text"
-    },
-    {
-     "name": "p_amount",
-     "type": "numeric"
-    },
-    {
-     "name": "p_payment_date",
-     "type": "date"
-    },
-    {
-     "name": "p_category",
-     "type": "text"
-    },
-    {
-     "name": "p_counterparty",
-     "type": "text"
-    },
-    {
-     "name": "p_account_name",
-     "type": "text"
-    }
-   ]
-  },
-  {
-   "name": "record_funding_claim_payment",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_claim_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_amount",
-     "type": "numeric"
-    },
-    {
-     "name": "p_payment_date",
-     "type": "date"
-    },
-    {
-     "name": "p_account_name",
-     "type": "text"
-    }
-   ]
-  },
-  {
-   "name": "register_finance_document",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_storage_path",
-     "type": "text"
-    },
-    {
-     "name": "p_document_type",
-     "type": "text"
-    },
-    {
-     "name": "p_title",
-     "type": "text"
-    },
-    {
-     "name": "p_mime_type",
-     "type": "text"
-    },
-    {
-     "name": "p_file_size_bytes",
-     "type": "bigint"
-    },
-    {
-     "name": "p_payment_card_last4",
-     "type": "text"
-    },
-    {
-     "name": "p_expense_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_reimbursement_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_claim_id",
-     "type": "bigint"
-    }
-   ]
-  },
-  {
-   "name": "remove_finance_document",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_document_id",
-     "type": "bigint"
-    }
-   ]
-  },
-  {
-   "name": "remove_funding_claim_expense",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_claim_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_expense_id",
-     "type": "bigint"
-    }
-   ]
-  },
-  {
    "name": "remove_subgroup_member",
    "anonExecute": false,
    "args": [
@@ -1173,20 +722,6 @@
     {
      "name": "p_member_id",
      "type": "uuid"
-    }
-   ]
-  },
-  {
-   "name": "request_reimbursement_changes",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_reimbursement_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_note",
-     "type": "text"
     }
    ]
   },
@@ -1232,28 +767,6 @@
     },
     {
      "name": "p_reason",
-     "type": "text"
-    }
-   ]
-  },
-  {
-   "name": "review_personal_reimbursement",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_reimbursement_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_decision",
-     "type": "text"
-    },
-    {
-     "name": "p_approved_amount",
-     "type": "numeric"
-    },
-    {
-     "name": "p_review_note",
      "type": "text"
     }
    ]
@@ -1398,28 +911,6 @@
    ]
   },
   {
-   "name": "set_funding_claim_status",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_claim_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_status",
-     "type": "text"
-    },
-    {
-     "name": "p_approved_amount",
-     "type": "numeric"
-    },
-    {
-     "name": "p_note",
-     "type": "text"
-    }
-   ]
-  },
-  {
    "name": "set_resource_archived",
    "anonExecute": false,
    "args": [
@@ -1520,68 +1011,6 @@
    ]
   },
   {
-   "name": "submit_member_reimbursement",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_description",
-     "type": "text"
-    },
-    {
-     "name": "p_vendor",
-     "type": "text"
-    },
-    {
-     "name": "p_amount",
-     "type": "numeric"
-    },
-    {
-     "name": "p_purchase_date",
-     "type": "date"
-    },
-    {
-     "name": "p_category",
-     "type": "text"
-    },
-    {
-     "name": "p_payment_card_last4",
-     "type": "text"
-    },
-    {
-     "name": "p_member_note",
-     "type": "text"
-    },
-    {
-     "name": "p_subgroup_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_club_event_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_event_related",
-     "type": "boolean"
-    },
-    {
-     "name": "p_event_name",
-     "type": "text"
-    },
-    {
-     "name": "p_event_starts_at",
-     "type": "timestamp with time zone"
-    },
-    {
-     "name": "p_event_attendee_count",
-     "type": "integer"
-    },
-    {
-     "name": "p_event_schedule",
-     "type": "text"
-    }
-   ]
-  },
-  {
    "name": "update_attendance_session",
    "anonExecute": false,
    "args": [
@@ -1596,134 +1025,6 @@
     {
      "name": "p_starts_at",
      "type": "timestamp with time zone"
-    }
-   ]
-  },
-  {
-   "name": "update_finance_expense",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_expense_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_description",
-     "type": "text"
-    },
-    {
-     "name": "p_vendor",
-     "type": "text"
-    },
-    {
-     "name": "p_category",
-     "type": "text"
-    },
-    {
-     "name": "p_payment_card_last4",
-     "type": "text"
-    },
-    {
-     "name": "p_subgroup_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_club_event_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_event_related",
-     "type": "boolean"
-    },
-    {
-     "name": "p_event_name",
-     "type": "text"
-    },
-    {
-     "name": "p_event_starts_at",
-     "type": "timestamp with time zone"
-    },
-    {
-     "name": "p_event_attendee_count",
-     "type": "integer"
-    },
-    {
-     "name": "p_event_schedule",
-     "type": "text"
-    },
-    {
-     "name": "p_amount",
-     "type": "numeric"
-    },
-    {
-     "name": "p_purchase_date",
-     "type": "date"
-    }
-   ]
-  },
-  {
-   "name": "update_member_reimbursement",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_reimbursement_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_description",
-     "type": "text"
-    },
-    {
-     "name": "p_vendor",
-     "type": "text"
-    },
-    {
-     "name": "p_amount",
-     "type": "numeric"
-    },
-    {
-     "name": "p_purchase_date",
-     "type": "date"
-    },
-    {
-     "name": "p_category",
-     "type": "text"
-    },
-    {
-     "name": "p_payment_card_last4",
-     "type": "text"
-    },
-    {
-     "name": "p_member_note",
-     "type": "text"
-    },
-    {
-     "name": "p_subgroup_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_club_event_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_event_related",
-     "type": "boolean"
-    },
-    {
-     "name": "p_event_name",
-     "type": "text"
-    },
-    {
-     "name": "p_event_starts_at",
-     "type": "timestamp with time zone"
-    },
-    {
-     "name": "p_event_attendee_count",
-     "type": "integer"
-    },
-    {
-     "name": "p_event_schedule",
-     "type": "text"
     }
    ]
   },
@@ -1760,63 +1061,11 @@
    ]
   },
   {
-   "name": "void_finance_expense",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_expense_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_reason",
-     "type": "text"
-    }
-   ]
-  },
-  {
-   "name": "void_finance_payment",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_payment_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_reason",
-     "type": "text"
-    }
-   ]
-  },
-  {
-   "name": "void_funding_claim",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_claim_id",
-     "type": "bigint"
-    },
-    {
-     "name": "p_reason",
-     "type": "text"
-    }
-   ]
-  },
-  {
    "name": "withdraw_attendance_excuse",
    "anonExecute": false,
    "args": [
     {
      "name": "p_excuse_id",
-     "type": "bigint"
-    }
-   ]
-  },
-  {
-   "name": "withdraw_member_reimbursement",
-   "anonExecute": false,
-   "args": [
-    {
-     "name": "p_reimbursement_id",
      "type": "bigint"
     }
    ]
@@ -1833,10 +1082,6 @@
   },
   {
    "id": "club-resources",
-   "public": false
-  },
-  {
-   "id": "finance-private",
    "public": false
   },
   {

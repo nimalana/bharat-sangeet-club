@@ -39,7 +39,7 @@ end $$;
 do $$
 declare
   expected text[] := array[
-    'announcements.own.created_by', 'archive_items.own.uploaded_by', 'events.own.created_by', 'finance_documents.own.uploaded_by',
+    'announcements.own.created_by', 'archive_items.own.uploaded_by', 'events.own.created_by',
     'recording_notes.own.uploaded_by', 'recordings.own.uploaded_by', 'resource_imports.own.created_by', 'resources.own.created_by',
     'resource_links.stamp.created_by', 'resource_tag_assignments.stamp.created_by', 'resource_tags.stamp.created_by',
     'subgroups.stamp.created_by', 'subgroups.stamp.archived_by',
@@ -47,12 +47,8 @@ declare
     'attendance_sessions.stamp.created_by', 'attendance_records.stamp.marked_by', 'attendance_record_audit.stamp.changed_by',
     'attendance_excuses.stamp.reviewed_by', 'attendance_remediations.stamp.assigned_by', 'attendance_remediations.stamp.completed_by',
     'attendance_eligibility.stamp.updated_by', 'attendance_settings.stamp.updated_by', 'member_deactivations.stamp.deactivated_by',
-    'finance_expenses.stamp.created_by', 'finance_expenses.stamp.approved_by', 'finance_expenses.stamp.voided_by', 'finance_expenses.stamp.rejected_by',
     'signup_reviews.stamp.decided_by',
-    'finance_payments.stamp.created_by', 'finance_payments.stamp.voided_by',
-    'funding_claims.stamp.created_by', 'funding_claims.stamp.updated_by', 'funding_claims.stamp.voided_by',
-    'personal_reimbursements.stamp.reviewed_by', 'personal_reimbursements.stamp.voided_by',
-    'finance_audit_log.stamp.actor_id', 'admin_audit_log.stamp.actor_id', 'content_audit_log.stamp.actor_id', 'transactions.stamp.created_by'];
+    'admin_audit_log.stamp.actor_id', 'content_audit_log.stamp.actor_id'];
   actual text[];
   who_columns text[];
   problems text;
@@ -218,7 +214,7 @@ begin
     perform test.m77a_check(format('forged insert %s.%s (%s)', g.tbl, g.colname, g.kind), m, format('%s.%s must be the signed-in member', g.tbl, g.colname));
     n := n + 1;
   end loop;
-  assert n = 41, format('the loop covered %s columns', n);
+  assert n = 27, format('the loop covered %s columns', n);  -- 41 before the finance tables were removed
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------
@@ -339,24 +335,6 @@ begin
   m := test.m77a_msg(v_out, format('insert into public.recording_notes(recording_id, title, note_type, body, uploaded_by) values (%s, ''F77a outsider'', ''text'', ''x'', %L)', v_rec, v_out));
   assert (select count(*) from public.recording_notes where title = 'F77a outsider') = 0 or m is null, 'unchanged policy outcome for an outsider (published recording: allowed)';
 
-  -- finance_documents: since 20261128029000 the client holds no INSERT at all (public.register_finance_document writes the row as
-  -- auth.uid()), so these are the owner's writes with the person signed in, which is what a definer function is. The guard is
-  -- the second lock behind that function.
-  m := test.m77a_msg(v_mem, 'insert into public.finance_documents(document_type, title, storage_path, mime_type, file_size_bytes) values (''receipt'', ''F77a direct'', ''f77a/direct.pdf'', ''application/pdf'', 10)');
-  assert m like 'permission denied%', 'the client cannot insert into finance_documents at all: ' || coalesce(m, 'no error');
-  m := test.m77a_as_uid(v_mem, format('insert into public.finance_documents(document_type, title, storage_path, mime_type, file_size_bytes, uploaded_by) values (''receipt'', ''F77a forged'', ''f77a/forged.pdf'', ''application/pdf'', 10, %L)', v_exec));
-  perform test.m77a_check('finance_documents forged insert by a member', m, 'finance_documents.uploaded_by must be the signed-in member');
-  m := test.m77a_as_uid(v_exec, format('insert into public.finance_documents(document_type, title, storage_path, mime_type, file_size_bytes, uploaded_by) values (''receipt'', ''F77a on behalf'', ''f77a/behalf.pdf'', ''application/pdf'', 10, %L)', v_mem));
-  perform test.m77a_check('finance_documents an executive registers a file in a member''s name', m, 'finance_documents.uploaded_by must be the signed-in member');
-  m := test.m77a_as_uid(v_mem, format('insert into public.finance_documents(document_type, title, storage_path, mime_type, file_size_bytes) values (''receipt'', ''F77a omitted'', %L, ''application/pdf'', 10)', v_mem || '/f77a/omitted.pdf'));   -- own folder: 20261128032200 binds the path
-  perform test.m77a_check('finance_documents omitted uploaded_by', m, null);
-  assert (select uploaded_by from public.finance_documents where title = 'F77a omitted') = v_mem, 'finance_documents: the uploader is filled in';
-  -- (the client holds no UPDATE on finance_documents, so this one is a definer's write, made as postgres with the executive signed in)
-  m := test.m77a_as_uid(v_exec, format('update public.finance_documents set uploaded_by = %L where title = ''F77a omitted''', v_exec));
-  perform test.m77a_check('finance_documents a definer function takes over a file', m, 'finance_documents.uploaded_by cannot be changed');
-  m := test.m77a_msg(v_exec, format('update public.finance_documents set uploaded_by = %L where title = ''F77a omitted''', v_exec));
-  assert m like 'permission denied%', 'the client cannot update finance_documents at all: ' || coalesce(m, 'no error');
-
   -- an upsert cannot be used to rewrite the column either
   m := test.m77a_msg(v_exec2, format('insert into public.events(id, title, starts_at, created_by) select id, title, starts_at, %L from public.events where title = ''F77a omitted, moved'' on conflict (id) do update set created_by = excluded.created_by', v_exec2));
   assert m is not null, 'an upsert that rewrites the author is refused: ' || coalesce(m, 'no error');
@@ -376,7 +354,7 @@ declare
   v_exec uuid := test.make_user('ExecE F77a', 'executive');
   v_exec2 uuid := test.make_user('ExecE2 F77a', 'executive');
   v_mem uuid := test.make_user('MemberE F77a');
-  v_g bigint; v_s bigint; v_exp bigint; v_reimb bigint; v_exp2 bigint;
+  v_g bigint; v_s bigint;
   m text;
 begin
   perform test.login(v_exec);
@@ -385,20 +363,11 @@ begin
   select id into v_s from public.create_attendance_session('subgroup', v_g, 'F77a meeting', now() - interval '1 hour');
   perform public.open_attendance_session(v_s, 30);
   perform public.set_attendance_status(v_s, v_mem, 'absent', 'f77a', 0);
-  v_exp := public.record_club_expense('F77a purchase', 'Shop', 25, date '2026-11-02', 'Supplies', 'Club bank account', '4242');
-  perform test.logout();
-  perform test.login(v_mem);
-  select expense_id, reimbursement_id into v_exp2, v_reimb from public.submit_member_reimbursement('F77a request', 'Shop', 12, date '2026-11-03', 'Supplies', '1111');
-  perform test.logout();
-  perform test.login(v_exec2);
-  perform public.review_personal_reimbursement(v_reimb, 'approved', null, 'ok');
   perform test.logout();
 
   assert (select created_by from public.attendance_sessions where id = v_s) = v_exec;
   assert (select marked_by from public.attendance_records where session_id = v_s and member_id = v_mem) = v_exec;
   assert (select added_by from public.subgroup_memberships where subgroup_id = v_g and member_id = v_mem) = v_exec;
-  assert (select reviewed_by from public.personal_reimbursements where id = v_reimb) = v_exec2;
-  assert (select approved_by from public.finance_expenses where id = v_exp2) = v_exec2;
 
   m := test.m77a_as_uid(v_exec2, format('update public.attendance_sessions set created_by = %L where id = %s', v_mem, v_s));
   perform test.m77a_check('attendance_sessions.created_by forged', m, 'attendance_sessions.created_by must be the signed-in member');
@@ -410,26 +379,15 @@ begin
   perform test.m77a_check('subgroup_memberships.reviewed_by forged', m, 'subgroup_memberships.reviewed_by must be the signed-in member');
   m := test.m77a_as_uid(v_exec, format('update public.subgroups set archived_by = %L where id = %s', v_exec2, v_g));
   perform test.m77a_check('subgroups.archived_by forged', m, 'subgroups.archived_by must be the signed-in member');
-  m := test.m77a_as_uid(v_exec, format('update public.finance_expenses set created_by = %L where id = %s', v_exec2, v_exp));
-  perform test.m77a_check('finance_expenses.created_by forged', m, 'finance_expenses.created_by must be the signed-in member');
-  m := test.m77a_as_uid(v_exec, format('update public.finance_expenses set approved_by = %L where id = %s', v_mem, v_exp2));
-  perform test.m77a_check('finance_expenses.approved_by forged', m, 'finance_expenses.approved_by must be the signed-in member');
-  m := test.m77a_as_uid(v_exec, format('update public.personal_reimbursements set reviewed_by = %L where id = %s', v_mem, v_reimb));
-  perform test.m77a_check('personal_reimbursements.reviewed_by forged', m, 'personal_reimbursements.reviewed_by must be the signed-in member');
   -- the audit tables: a log line written in someone else's name
   m := test.m77a_as_uid(v_exec, format('insert into public.admin_audit_log(action, actor_id, actor_email, target_id, target_email) values (''member_deleted'', %L, ''x@test.invalid'', %L, ''y@test.invalid'')', v_exec2, v_mem));
   perform test.m77a_check('admin_audit_log.actor_id forged', m, 'admin_audit_log.actor_id must be the signed-in member');
-  m := test.m77a_as_uid(v_exec, format('update public.finance_audit_log set actor_id = %L', v_exec2));
-  assert m is null or m like '%must be the signed-in member%' or m like '%append%' or m like '%cannot%', 'finance_audit_log update: ' || coalesce(m, '');
   -- and the real functions keep working with a person signed in (the definer functions write their own id)
-  perform test.login(v_mem);
-  select expense_id, reimbursement_id into v_exp2, v_reimb from public.submit_member_reimbursement('F77a request two', 'Shop', 14, date '2026-11-04', 'Supplies', '1111');
-  perform test.logout();
   perform test.login(v_exec2);
-  perform public.review_personal_reimbursement(v_reimb, 'rejected', null, 'No');
+  perform public.set_attendance_status(v_s, v_mem, 'present', 'f77a correction', 0);
   perform test.logout();
-  assert (select status from public.personal_reimbursements where id = v_reimb) = 'rejected', 'a review still goes through';
-  assert (select reviewed_by from public.personal_reimbursements where id = v_reimb) = v_exec2;
+  assert (select status::text from public.attendance_records where session_id = v_s and member_id = v_mem) = 'present', 'a correction still goes through';
+  assert (select marked_by from public.attendance_records where session_id = v_s and member_id = v_mem) = v_exec2;
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------

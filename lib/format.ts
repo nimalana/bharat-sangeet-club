@@ -1,4 +1,4 @@
-// How the portal writes dates, money, initials and the value of a date-time input. One copy of each.
+// How the portal writes dates, initials and the value of a date-time input. One copy of each.
 //
 // Calendar days and instants in the CLUB's time zone are in lib/dates.ts (formatDay, formatDateTime). The date
 // helpers here show an instant in the VIEWER's own time zone, which is what the library, recordings and
@@ -29,13 +29,6 @@ export function formatDateOrNone(value: string | null | undefined): string {
 export function toLocalInputValue(value: string): string {
   const date = new Date(value);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-}
-
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-
-/** "$1,234.50". */
-export function formatMoney(value: number): string {
-  return usd.format(value);
 }
 
 /** Up to two capital letters from the first two words of a name; "BS" (Bharat Sangeet) when there is none. */

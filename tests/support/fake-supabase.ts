@@ -6,11 +6,11 @@
 //
 //   import { fake, ok, fail, never, after, deferred } from "../support/fake-supabase";
 //
-//   fake.rpc("get_finance_summary").reply(ok({ available_cash: 120 }));
-//   fake.from("finance_expenses").reply(ok([{ id: 1, ... }]));          // any operation on the table
-//   fake.from("finance_documents", "insert").reply(ok({ id: 9 }));      // only inserts
-//   fake.storage("finance-private", "remove").reply(ok([]));            // a refused delete
-//   fake.rpc("pay_personal_reimbursement").replyOnce(fail("Already paid"));
+//   fake.rpc("get_attendance_pulse").reply(ok({ version: 3 }));
+//   fake.from("events").reply(ok([{ id: 1, ... }]));                    // any operation on the table
+//   fake.from("resources", "insert").reply(ok({ id: 9 }));              // only inserts
+//   fake.storage("club-resources", "remove").reply(ok([]));             // a refused delete
+//   fake.rpc("close_attendance_session").replyOnce(fail("Already closed"));
 //
 //   fake.rpc("x").calls                         // every call to it, in order
 //   fake.from("t", "update").calls[0].payload   // what was written
@@ -46,6 +46,7 @@ export type Call = {
 
 type Control = { readonly __control: "never" | "rejects" | "after" | "deferred"; [key: string]: unknown };
 type ReplyValue = Answer | Control;
+/** @public Part of the helper API (tests/README.md), whether or not a test uses it today. */
 export type Reply = ReplyValue | ((call: Call) => ReplyValue | Promise<ReplyValue>);
 
 // ---------- ways to answer ----------
@@ -57,7 +58,7 @@ export const withCount = (count: number, data: unknown = null): Answer => ({ dat
 export const never: Control = { __control: "never" };
 /** A call that rejects, as storage or a dropped connection can ("Failed to fetch"). */
 export const rejects = (error: unknown = new TypeError("Failed to fetch")): Control => ({ __control: "rejects", error });
-/** Answers after `ms` of (fake) time. */
+/** Answers after `ms` of (fake) time. @public Part of the helper API (tests/README.md), whether or not a test uses it today. */
 export const after = (ms: number, reply: Reply): Control => ({ __control: "after", ms, reply });
 /** An answer the test settles by hand: `const d = deferred(); ...reply(d.reply); d.resolve(ok(...))`. */
 export function deferred() {

@@ -1,5 +1,7 @@
 # Bharat Sangeet Issue Register
 
+> **29 Nov 2026: finance and reimbursements removed.** The club decided not to run finances or reimbursements in the portal. The finance screens, `lib/api/finance.ts`, their tests and (through `supabase/migrations/20261129000000_remove_finance.sql`) every finance table, function and storage policy are gone. Every finance item below is closed by that removal (P0-05, P0-06, P1-03, P1-04, P1-05, P1-12, P2-01 to P2-07, P2-13 and the finance parts of the others). What this page says about finance is kept as history and needs no further work.
+
 Status of every item below, what was done, where and how it is proven: [REMEDIATION_STATUS.md](./REMEDIATION_STATUS.md).
 
 Last updated: **August 19, 2026**

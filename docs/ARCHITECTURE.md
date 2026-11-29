@@ -43,7 +43,7 @@ app/                                   routing and layout; page.tsx renders feat
 `friendlyError(error, fallback)` (lib/errors.ts) turns an error into the sentence the person sees; the wording of every
 user-visible message lives in the screens and hooks, not in `lib/api`. `lib/toast.ts` decides a toast's tone and
 `components/ui/toast.tsx` shows it. Who may do what is encoded once in `lib/permissions.ts`; components ask it instead of
-comparing `role === "..."`. Dates, money, initials and the value of a date-time input are formatted by `lib/format.ts`
+comparing `role === "..."`. Dates, initials and the value of a date-time input are formatted by `lib/format.ts`
 (viewer's time zone); `lib/dates.ts` writes instants in the club's time zone.
 
 ## Folders
@@ -83,10 +83,9 @@ pure logic of that area (no React, no Supabase, so `node --test` can load it); o
 | `recordings` | Group recordings and the club archive | `recording-workspace` (list and controls), `recording-list`, `recording-studio` (+ `studio-capture`, `studio-form`), `recording-detail`, `recording-notes`, `recording-manage` (`RecordingManageBar`, `NoteActions`), `waveform-player`, `shruthi-companion`, `club-archive-manager`, `archive-modal`; `use-recordings-list`, `use-recording-detail`, `use-recording-fields`, `use-recording-media`, `use-recording-save`; `model.ts` |
 | `resources` | The document library | `resource-library` (composes the hooks), `resource-toolbar`, `resource-list`, `resource-composer`, `resource-upload-panel`, `resource-detail-panel`, `resource-actions`, `resource-icon`, `resources.module.css`; `use-resource-list`, `-breadcrumb`, `-counts`, `-folder`, `-forms`, `-selection`, `-uploads`; `model.ts`, `types.ts`, `thumbnails.ts`, `upload-batch.ts` |
 | `attendance` | Meetings, check-in, absence forms, flags | `attendance-page` and one component per tab and card (`overview-tab`, `meetings-tab`, `excuses-tab`, `member-view`, `session-roster`, `live-session-card`, `check-in-card`, `absence-form-dialog`, `action-dialogs`, `new-meeting-dialog`, `attendance-corrections` ...); `use-attendance-data`, `use-attendance-poll`, `use-attendance-actions` (with `use-live-check-in`, `use-attendance-dialogs`, `use-absence-form`, `use-exclusive`); `model.ts`, `display.ts`, `action-dialog.ts` |
-| `finance` | The finance ledger, reimbursements and funding claims | `finance-page` and one component per section (`finance-overview`, `summary-cards`, `expense-register`, `payment-ledger`, `reimbursement-list`, `funding-claims`, the dialogs); `use-finance-data`, `use-finance-forms`, `use-action-runner`, `use-one-click-changes`, `use-finance-corrections`, `use-finance-documents`; `model.ts`, `forms.ts`, `corrections.ts`, `refusal.ts`, `types.ts`, `constants.ts` |
 | `public` | The signed-out pages | `public-site`, `login-screen`, `hero-photos.ts`, `constants.ts` (the sign-up name key the shell also reads) |
 
-`features/shell/components/lazy-screens.tsx` loads attendance, finance, resources, the recording workspace and the club archive
+`features/shell/components/lazy-screens.tsx` loads attendance, resources, the recording workspace and the club archive
 manager with `next/dynamic`, so each stays its own chunk: keep it that way when moving code (`tests/component/shell-code-split.test.tsx`).
 
 ### lib/
@@ -99,10 +98,10 @@ Logic that renders nothing. Pure files are loadable by `node --test` (type-only 
 | `errors.ts` | `ApiError`, `toApiError`, `friendlyError(error, fallback)` |
 | `toast.ts` | The tone rules of a toast (a failure never wears the tick of a success) |
 | `permissions.ts`, `sections.ts` | Who may do what; which screens exist, which roles open them, what the address bar calls them |
-| `format.ts`, `dates.ts` | Dates (viewer's zone), money, initials, `toLocalInputValue`; days and instants in the club's zone |
+| `format.ts`, `dates.ts` | Dates (viewer's zone), initials, `toLocalInputValue`; days and instants in the club's zone |
 | `cache.ts`, `request-gate.ts`, `single-flight.ts`, `refresh.ts`, `bounded-wait.ts` | Per-account in-memory cache; newest request wins; one action at a time; what a failed refresh keeps; waiting for a refresh, but not for ever |
 | `bootstrap.ts`, `chunk-errors.ts`, `public-concerts.ts` | The shell's reading of `get_portal_bootstrap`; telling a failed code-split load from a bug; the server's public concert read |
-| `resources-query.ts`, `archive-sharing.ts`, `finance-load.ts`, `finance-upload.ts`, `storage-remove.ts`, `storage.ts` | Pure rules behind the library's list requests, the archive's sharing, the finance refresh and upload, and reading the answer of a storage delete |
+| `resources-query.ts`, `archive-sharing.ts`, `storage-remove.ts`, `storage.ts` | Pure rules behind the library's list requests, the archive's sharing, and reading the answer of a storage delete |
 | `utils.ts` | `cn` |
 
 ### lib/api/
@@ -126,7 +125,6 @@ screen branches on `{ data, error }` it wraps the call in `attempt()` (below).
 | `recordings.ts` | The recordings list and notation, their buckets, the club archive |
 | `resources.ts` | Library rows, upload batches, the `club-resources` bucket, visibility and archive state |
 | `attendance.ts` | Overview, roster and poll reads, check-in, meetings and corrections, marks, absence forms and proofs, follow-ups, eligibility, thresholds |
-| `finance.ts` | The eleven reads of the load wave, every finance RPC, the `finance-private` bucket (`uploadFinanceDocument`: upload, register, link) |
 | `public.ts` | The signed-out pages: Google sign-in, the public concert archive read on the client |
 
 The `client()` helper at the top of several modules throws `ApiError("Supabase is not configured")` in some and
@@ -136,8 +134,8 @@ The `client()` helper at the top of several modules throws `ApiError("Supabase i
 
 | Piece | What | Used by |
 |---|---|---|
-| `lib/format.ts` | `formatDate`, `formatDateOrNone`, `formatMoney`, `initials`, `toLocalInputValue` | admin, announcements, attendance, calendar, finance, groups, members, recordings, resources |
-| `lib/permissions.ts` | The role and group permission table | attendance, finance, groups, resources, shell |
+| `lib/format.ts` | `formatDate`, `formatDateOrNone`, `initials`, `toLocalInputValue` | admin, announcements, attendance, calendar, groups, members, recordings, resources |
+| `lib/permissions.ts` | The role and group permission table | attendance, groups, resources, shell |
 | `lib/hooks/use-async-action.ts` | The pending flag, the failure sentence and the toast of a "press a button, wait for the database" handler; takes `notify` as its argument; `{ exclusive: true }` skips a second run while one is running | admin, announcements, resources |
 | `lib/hooks/use-debounced.ts` | A search box that asks the database after a pause | recordings, resources |
 | `lib/hooks/use-polling.ts` | A poll that pauses on a hidden page | attendance |
@@ -146,10 +144,10 @@ The `client()` helper at the top of several modules throws `ApiError("Supabase i
 | `lib/api/_core.ts` `uploadWithProgress` | The storage upload request supabase-js sends, through `XMLHttpRequest`, so the bytes sent are known; `{ data, error }` like `.upload()` | none yet (see "Uploads" below) |
 | `lib/api/attempt.ts`, `lib/api/settle.ts` | `{ data, error }` for a handler; independent reads | attempt: attendance, recordings; settle: admin, groups, members |
 | `components/ui/toast.tsx` | `ToastProvider`, `useToast()`, `ToastViewport`: a failure stays until dismissed, at most 3 stacked, in a polite live region | every area that notifies |
-| `components/ui/{empty-state,page-title,loading-block,error-block,load-error}` | The repeated blocks (`ErrorBlock` has Try again and `busy`) | empty-state: finance, groups, members, public, shell; page-title: admin, calendar, groups, members, public; loading-block: admin, attendance, calendar, finance, groups, members, public, shell; error-block: attendance; load-error: finance, members, recordings, resources |
+| `components/ui/{empty-state,page-title,loading-block,error-block,load-error}` | The repeated blocks (`ErrorBlock` has Try again and `busy`) | empty-state: groups, members, public, shell; page-title: admin, calendar, groups, members, public; loading-block: admin, attendance, calendar, groups, members, public, shell; error-block: attendance; load-error: members, recordings, resources |
 | `components/ui/{button,input,textarea,badge}` | Primitives; `Button` has `pending` and is 44px under 700px | most areas |
 | `components/ui/icon-button.tsx` | A button that is only an icon; `aria-label` is required by the type | none yet |
-| `components/ui/dialog.tsx` | The one modal: role, name, focus in / trap / back, Escape, backdrop, inert page, no scroll. `ConfirmDialog`, `FormDialog` and `PreviewDialog` are built on it | confirm-dialog, form-dialog: admin, attendance, finance, groups, members; the hand-made modals move to it (the list is in `docs/UI_PATTERNS.md`) |
+| `components/ui/dialog.tsx` | The one modal: role, name, focus in / trap / back, Escape, backdrop, inert page, no scroll. `ConfirmDialog`, `FormDialog` and `PreviewDialog` are built on it | confirm-dialog, form-dialog: admin, attendance, groups, members; the hand-made modals move to it (the list is in `docs/UI_PATTERNS.md`) |
 | `components/ui/confirm.tsx` | `ConfirmProvider`, `useConfirm()`: `await confirm({ title, message, confirmLabel, tone })` is true only on Confirm | rendered by `Home`; screens adopt it |
 | `components/ui/preview-dialog.tsx` | A stored file shown in a dialog (image, PDF, recording, video; else a download link), with loading, Try again, Open in a new tab | none yet |
 | `components/ui/{skeleton,upload-progress}.tsx` | `SkeletonRows` for a first read; `UploadProgress` (a row per file, a progressbar, Retry) | none yet |
@@ -191,12 +189,12 @@ only app stylesheet `app/layout.tsx` imports, besides the font files): it holds 
 | `app/globals.css` | Tailwind, tokens, base rules, the `@import` list below |
 | `styles/shared.css` | Rules several areas use: brand mark, buttons, modals, page titles, card grids, base elements the first block does not cover; a rule whose area is unclear stays here |
 | `components/ui/ui.css` | Rules of the primitives in `components/ui` |
-| `features/<area>/<area>.css` | The rules of the classes that area's components write: `shell`, `public`, `dashboard`, `calendar`, `groups`, `members`, `admin`, `announcements`, `recordings`, `resources`, `attendance`, `finance` |
+| `features/<area>/<area>.css` | The rules of the classes that area's components write: `shell`, `public`, `dashboard`, `calendar`, `groups`, `members`, `admin`, `announcements`, `recordings`, `resources`, `attendance` |
 | `styles/late.css` | The 49 rules that must stay after another area's rule (see below), in their original order, grouped under `/* area */` comments |
 
 The order of the `@import` lines is the order of the rules: Tailwind inlines each file where its `@import` stands, so two rules of equal
 specificity are decided by which file comes later. That is why the order is `shared`, `ui`, `shell`, `public`, `dashboard`, `calendar`,
-`groups`, `members`, `admin`, `announcements`, `recordings`, `resources`, `attendance`, `finance`, `late`, and why a file is never moved
+`groups`, `members`, `admin`, `announcements`, `recordings`, `resources`, `attendance`, `late`, and why a file is never moved
 in that list on a hunch. The custom rule that fixes the member check-in button is in `@layer utilities` (in the attendance file); the
 minifier merges it into Tailwind's `utilities` layer, so it ends up after Tailwind's utilities wherever it is written.
 

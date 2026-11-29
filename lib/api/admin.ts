@@ -84,7 +84,7 @@ export async function reactivateMember(memberId: string): Promise<void> {
   must(await client().rpc("admin_reactivate_member", { p_target_id: memberId }));
 }
 
-/** Deletes a deactivated account for good (the database refuses when it has finance or recording history). */
+/** Deletes a deactivated account for good (the database refuses when it has recording history). */
 export async function deleteMember(memberId: string): Promise<void> {
   must(await client().rpc("admin_delete_member", { p_target_id: memberId }));
 }

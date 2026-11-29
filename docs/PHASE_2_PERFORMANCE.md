@@ -1,5 +1,7 @@
 # Phase 2 database performance
 
+> **29 Nov 2026: finance and reimbursements removed.** The club decided not to run finances or reimbursements in the portal. The finance screens, `lib/api/finance.ts`, their tests and (through `supabase/migrations/20261129000000_remove_finance.sql`) every finance table, function and storage policy are gone. The finance queries and seed rows are gone from `supabase/tests/perf/`, so the finance rows below cannot be measured again. What this page says about finance is kept as history and needs no further work.
+
 Measured on a throwaway PostgreSQL 16 cluster (plain Postgres with the Supabase shims, not hosted Supabase), single connection, warm cache, JIT off, median of 5 runs after one warm-up. Absolute numbers will differ on hosted Supabase (network, pooler, smaller CPU); the ratios and the plan shapes are what carry over.
 
 ## Dataset

@@ -9,25 +9,23 @@
 // Type-only import: lib modules that tests load directly import nothing at run time.
 import type { ClubRole } from "./db";
 export type { ClubRole };
-export type Section = "home" | "groups" | "calendar" | "members" | "attendance" | "recordings" | "documents" | "finances" | "signups" | "admin";
+export type Section = "home" | "groups" | "calendar" | "members" | "attendance" | "recordings" | "documents" | "signups" | "admin";
 
-export const SECTIONS: readonly Section[] = ["home", "groups", "calendar", "members", "attendance", "recordings", "documents", "finances", "signups", "admin"];
+export const SECTIONS: readonly Section[] = ["home", "groups", "calendar", "members", "attendance", "recordings", "documents", "signups", "admin"];
 
 export const SECTION_LABELS: Record<Section, string> = {
   home: "Overview", groups: "My Groups", calendar: "Calendar", members: "Members", attendance: "Attendance",
-  recordings: "Recordings", documents: "Resources", finances: "Finances", signups: "Sign-up requests", admin: "Admin",
+  recordings: "Recordings", documents: "Resources", signups: "Sign-up requests", admin: "Admin",
 };
 
 const ALL_ROLES: readonly ClubRole[] = ["member", "executive", "admin"];
 
-// Who may open each screen. Finances is open to every signed-in role: members
-// reach their own reimbursements, executives and admins the whole ledger; what
-// each sees is decided by the database policies, not by this table. Sign-up
-// requests (the queue of people waiting for approval) is for executives and
+// Who may open each screen. What each role sees inside a screen is decided by
+// the database policies, not by this table. Sign-up requests (the queue of people waiting for approval) is for executives and
 // admins; Admin is the one screen limited to a single role.
 const ALLOWED_ROLES: Record<Section, readonly ClubRole[]> = {
   home: ALL_ROLES, groups: ALL_ROLES, calendar: ALL_ROLES, members: ALL_ROLES, attendance: ALL_ROLES,
-  recordings: ALL_ROLES, documents: ALL_ROLES, finances: ALL_ROLES, signups: ["executive", "admin"], admin: ["admin"],
+  recordings: ALL_ROLES, documents: ALL_ROLES, signups: ["executive", "admin"], admin: ["admin"],
 };
 
 function isClubRole(value: unknown): value is ClubRole {
@@ -45,8 +43,9 @@ export function canViewSection(section: Section, role: ClubRole | null | undefin
 }
 
 // Older links and bookmarks keep working: ?page=meetings and ?page=gallery were
-// folded into other screens, and ?page=finance is the obvious misspelling.
-const PAGE_ALIASES: Record<string, Section> = { meetings: "attendance", gallery: "documents", finance: "finances" };
+// folded into other screens. (?page=finances, a screen that was removed, falls
+// back to the overview like any unknown page.)
+const PAGE_ALIASES: Record<string, Section> = { meetings: "attendance", gallery: "documents" };
 
 export function sectionFromSearch(search: string): Section {
   const raw = new URLSearchParams(search).get("page");
@@ -71,16 +70,14 @@ export function resolveSection(section: Section, role: ClubRole | null | undefin
 export type MenuGroup = { title: string; pages: Section[]; clubWide: boolean };
 
 // The navigation, grouped. Every page a role may open appears exactly once and
-// nothing a role may not open appears. Members get Finances in a group of its
-// own (their requests are theirs, not club-wide); executives and admins get it
-// under "Manage club" with Admin.
+// nothing a role may not open appears. "Manage club" (sign-up requests, Admin)
+// is left out for members, who may open neither.
 export function menuGroups(role: ClubRole | null | undefined): MenuGroup[] {
-  const manage: Section[] = ["finances", "signups", "admin"];
   const groups: MenuGroup[] = [
     { title: "CLUB", pages: ["home", "calendar", "members"], clubWide: true },
     { title: "LIBRARY", pages: ["recordings", "documents"], clubWide: false },
     { title: "GROUPS & ATTENDANCE", pages: ["groups", "attendance"], clubWide: false },
-    role === "member" ? { title: "FINANCES", pages: manage, clubWide: false } : { title: "MANAGE CLUB", pages: manage, clubWide: true },
+    { title: "MANAGE CLUB", pages: ["signups", "admin"], clubWide: true },
   ];
   return groups
     .map((group) => ({ ...group, pages: group.pages.filter((page) => canViewSection(page, role)) }))

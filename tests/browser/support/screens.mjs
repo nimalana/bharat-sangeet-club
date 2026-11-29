@@ -7,15 +7,15 @@ import { expect } from "./test.mjs";
 
 export const SCREEN_PATH = {
   home: "/", groups: "/?page=groups", calendar: "/?page=calendar", members: "/?page=members", attendance: "/?page=attendance",
-  recordings: "/?page=recordings", documents: "/?page=documents", finances: "/?page=finances", admin: "/?page=admin",
+  recordings: "/?page=recordings", documents: "/?page=documents", admin: "/?page=admin",
 };
 
 // The labels the navigation shows, in order (lib/sections.ts menuPages).
 export const NAV = {
-  member: ["Overview", "Calendar", "Members", "Recordings", "Resources", "My Groups", "Attendance", "Finances"],
+  member: ["Overview", "Calendar", "Members", "Recordings", "Resources", "My Groups", "Attendance"],
   // Since the membership gate (Phase 4.1) executives and the administrator also have the Sign-up requests page.
-  executive: ["Overview", "Calendar", "Members", "Recordings", "Resources", "My Groups", "Attendance", "Finances", "Sign-up requests"],
-  admin: ["Overview", "Calendar", "Members", "Recordings", "Resources", "My Groups", "Attendance", "Finances", "Sign-up requests", "Admin"],
+  executive: ["Overview", "Calendar", "Members", "Recordings", "Resources", "My Groups", "Attendance", "Sign-up requests"],
+  admin: ["Overview", "Calendar", "Members", "Recordings", "Resources", "My Groups", "Attendance", "Sign-up requests", "Admin"],
 };
 // What the executives and the administrator see in place of "My Groups" is the same label; kept for clarity.
 
@@ -63,14 +63,6 @@ export function landmarks(page, screen, kind, fx) {
       { name: "the folder", locator: page.getByRole("button", { name: has(t.folder) }) },
       { name: "the top-level file", locator: page.getByRole("button", { name: has(t.fileKept) }) },
     ];
-    case "finances": return kind === "member" ? [
-      { name: "member finance heading", locator: page.getByRole("heading", { level: 1, name: "My reimbursements" }) },
-      { name: "my approved request", locator: page.locator(".reimbursement-card", { hasText: t.reqToPay }) },
-    ] : [
-      { name: "finance heading", locator: page.getByRole("heading", { level: 1, name: "Club finances" }) },
-      { name: "available cash card", locator: page.locator(".finance-stat", { hasText: "Available cash" }) },
-      { name: "the income in the cash ledger", locator: page.locator(".ledger-row", { hasText: t.income }) },
-    ];
     case "admin": return [
       { name: "control center heading", locator: page.getByRole("heading", { level: 1, name: "Club control center" }) },
       { name: "member list", locator: page.locator(".admin-member-row", { hasText: "e2e-member1@example.com" }) },
@@ -81,13 +73,12 @@ export function landmarks(page, screen, kind, fx) {
 }
 
 // What this kind of person must not see on the screen. Each locator must match nothing.
-function absences(page, screen, kind, fx) {
-  const t = fx.titles;
+function absences(page, screen, kind) {
   const notMember = kind === "member";
   const list = [];
   const none = (name, locator) => list.push({ name, locator });
   if (notMember) {
-    // Navigation: no Admin, and Finances sits in its own group (not "Manage club").
+    // Navigation: no Admin, and no "Manage club" group at all.
     none("an Admin navigation entry", page.getByRole("navigation", { name: "Portal navigation" }).getByRole("button", { name: "Admin", exact: true }));
   }
   if (kind !== "admin") none("an Admin navigation entry", page.getByRole("navigation", { name: "Portal navigation" }).getByRole("button", { name: "Admin", exact: true }));
@@ -117,17 +108,6 @@ function absences(page, screen, kind, fx) {
     case "documents":
       // A member may read the library but the Add resource button is disabled for them (see the screen).
       break;
-    case "finances":
-      if (notMember) {
-        for (const text of ["Club finances", "Available cash", "Recorded income", "Expense register", "Cash ledger", "Action queue"]) none(`"${text}"`, page.getByText(text, { exact: true }));
-        none("the Record income button", page.getByRole("button", { name: /Record income/ }));
-        none("the Club expense button", page.getByRole("button", { name: /Club expense/ }));
-        none("the Funding claims tab", page.getByRole("tab", { name: "Funding claims" }));
-        none("an executive's club expense in the list", page.getByText(t.expToClaim));
-        none("the Approve button on a request", page.getByRole("button", { name: "Approve", exact: true }));
-        none("the Mark paid button", page.getByRole("button", { name: "Mark paid" }));
-      }
-      break;
     default: break;
   }
   return list;
@@ -140,8 +120,8 @@ export async function expectLandmarks(page, screen, kind, fx, timeout = 20_000) 
   }
 }
 
-export async function expectAbsences(page, screen, kind, fx) {
-  for (const { name, locator } of absences(page, screen, kind, fx)) {
+export async function expectAbsences(page, screen, kind) {
+  for (const { name, locator } of absences(page, screen, kind)) {
     await expect(locator, `the ${screen} screen shows ${name}, which this role must not see`).toHaveCount(0);
   }
 }
