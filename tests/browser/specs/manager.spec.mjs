@@ -22,6 +22,12 @@ test("manager sees the waiting request in their group and no club-wide managemen
   await expect(people.getByRole("heading", { name: /Requests to join/ })).toBeVisible();
   // hist's request stays waiting in every run (nohist's is approved by a journey, which may have run before this test).
   await expect(people.locator("li, article, div", { hasText: "E2E With History" }).filter({ has: page.getByRole("button", { name: "Approve" }) }).last()).toBeVisible();
+  // On a phone the seven tabs scroll inside their own strip: the page itself must not become wider than the screen (the screen-reader
+  // text of the "2 waiting" count once escaped the strip and made the whole page scroll sideways).
+  const wide = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), { message: "the group page does not scroll sideways at 390 px" }).toBeLessThanOrEqual(0);
+  await page.setViewportSize(wide);
   await shoot(page, { role: "manager", screen: "group-people", run: fx().run });
   await page.getByRole("tab", { name: "Roster" }).click();
   await expect(people.getByRole("button", { name: "Group settings" })).toBeVisible();

@@ -21,7 +21,7 @@
 .discover-grid{grid-template-columns:1fr}
 }
 .group-detail-actions{display:flex;justify-content:flex-end;gap:8px;margin:-25px 0 28px}
-.group-tabs{display:flex;gap:3px;overflow-x:auto;border-bottom:1px solid var(--ink)}
+.group-tabs{position:relative;display:flex;gap:3px;overflow-x:auto;border-bottom:1px solid var(--ink)}
 .group-tab{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;border:0;border-bottom:3px solid transparent;background:transparent;padding:0 17px;color:#52646f;font-size:13px;white-space:nowrap;cursor:pointer}
 .group-tab:hover,.group-tab.active{border-bottom-color:var(--carolina);background:var(--carolina-pale);color:var(--maroon)}
 .group-tab.active{font-weight:700}
