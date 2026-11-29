@@ -147,7 +147,12 @@ export function createGuard(page, appOrigin) {
 }
 
 // Signs a browser context in as a role (without touching the app) and keeps it on the test project.
-export async function prepareContext(context, role) {
+//
+// Since Phase 3.2 (P3-06) a member whose profile has no phone, class year or voice/instrument is shown "Complete your profile" once, over the
+// home page, until this browser remembers an answer for them (localStorage "bharat-sangeet-profile-step:<user id>"). None of the e2e accounts
+// has those details, so unless a test asks for `profileStep: "due"` the context starts with the answer "skipped" already given, as a person
+// who has been through the step would have: every other test then sees the home page, not the dialog over it.
+export async function prepareContext(context, role, { profileStep = "answered" } = {}) {
   const state = loadState();
   const account = ROLES[role];
   if (role !== "anon" && !account) throw new Error(`unknown role ${role}`);
@@ -158,6 +163,11 @@ export async function prepareContext(context, role) {
     await context.addInitScript(({ key, value }) => {
       try { if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, value); } catch { /* an opaque origin */ }
     }, { key: SESSION_KEY, value: JSON.stringify(session) });
+    if (profileStep === "answered" && session.user?.id) {
+      await context.addInitScript(({ key }) => {
+        try { if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, "skipped"); } catch { /* an opaque origin */ }
+      }, { key: `bharat-sangeet-profile-step:${session.user.id}` });
+    }
   }
   // Content-Security-Policy violations of every page and frame of the context, as they happen (the guard of each test fails on any).
   if (!cspViolations.has(context)) {
@@ -183,11 +193,13 @@ export async function prepareContext(context, role) {
 
 export const test = base.extend({
   role: ["anon", { option: true }],
+  // "answered": the account has been through "Complete your profile" (the default); "due": it has not, so the portal asks.
+  profileStep: ["answered", { option: true }],
 
   baseURL: async ({}, use) => { await use(loadState().baseURL); },
 
-  context: async ({ context, role }, use) => {
-    await prepareContext(context, role);
+  context: async ({ context, role, profileStep }, use) => {
+    await prepareContext(context, role, { profileStep });
     await use(context);
   },
 
