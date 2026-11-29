@@ -152,3 +152,39 @@ export async function openScreen(page, screen) {
 }
 
 export function profileKind(role) { return role === "admin" ? "admin" : role === "executive" ? "executive" : "member"; }
+
+// A button's label must stay inside the button. On a phone a row of buttons that may shrink (flex: 1 with a 44 px minimum width) can end up narrower
+// than its own text, so the label pokes out of both sides of the border ("Reactivate", "Withdraw"). The check measures the text, not the box, so it
+// also catches a centred label that overflows equally on both sides (scrollWidth would not). Runs at the phone width of the baseline and puts the
+// viewport back.
+export async function expectNoClippedLabels(page, width = 390) {
+  const original = page.viewportSize();
+  await page.setViewportSize({ width, height: 844 });
+  try {
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(async () => page.evaluate(() => {
+      const out = [];
+      for (const button of document.querySelectorAll("button")) {
+        const box = button.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0 || getComputedStyle(button).visibility === "hidden") continue;
+        const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.nodeValue.trim()) continue;
+          // Text inside a box that clips (overflow hidden, as the "…" of a long title does on purpose) is not painted outside it.
+          let clipped = false;
+          for (let element = node.parentElement; element && !clipped; element = element === button ? null : element.parentElement) clipped = getComputedStyle(element).overflowX !== "visible";
+          if (clipped) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          if ([...range.getClientRects()].some((rect) => rect.width > 0 && (rect.left < box.left - 1 || rect.right > box.right + 1))) {
+            out.push(node.nodeValue.trim().slice(0, 40) + ` (${Math.round(box.width)} px wide)`);
+            break;
+          }
+        }
+      }
+      return out;
+    }), { message: `a button label sticks out of its button at ${width} px` }).toEqual([]);
+  } finally {
+    if (original) await page.setViewportSize(original);
+  }
+}

@@ -2,7 +2,7 @@
 // take the baseline screenshots. The browser guard (support/test.mjs) fails the test on any console error, page error or unexpected HTTP 4xx/5xx.
 import { test, expect } from "./test.mjs";
 import { loadState } from "./state.mjs";
-import { NAV, expectAbsences, expectLandmarks, openScreen, profileKind } from "./screens.mjs";
+import { NAV, expectAbsences, expectLandmarks, expectNoClippedLabels, openScreen, profileKind } from "./screens.mjs";
 import { shoot } from "./shots.mjs";
 
 export const fx = () => loadState().fx;
@@ -17,6 +17,7 @@ export function smokeScreen(role, screen, options = {}) {
     await expectLandmarks(page, screen, kind, fx());
     await expectAbsences(page, screen, kind, fx());
     await options.after?.(page, { guard, fx: fx() });
+    await expectNoClippedLabels(page);
     if (options.shot !== false) await shoot(page, { role, screen, run: fx().run });
   });
 }

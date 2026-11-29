@@ -59,7 +59,7 @@
 .admin-member-row{grid-template-columns:1fr 1fr;gap:10px;padding:14px 0}
 .admin-member-row>div:first-child{grid-column:1/-1}
 .admin-member-row>select{width:100%}
-.admin-member-actions button{flex:1}
+.admin-member-actions button{flex:1 1 auto}
 }
 .admin-announcement>div:first-child{min-width:0}
 .admin-show-deactivated{margin:0 0 10px;font-size:13px}

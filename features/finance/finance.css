@@ -154,7 +154,7 @@
 .reimbursement-amount{text-align:left}
 .reimbursement-amount strong,.reimbursement-amount .finance-status{margin-left:0}
 .reimbursement-actions{width:100%}
-.reimbursement-actions button{flex:1}
+.reimbursement-actions button{flex:1 1 auto}
 .claim-card-head{flex-direction:column}
 .finance-modal{padding:30px 20px}
 }
