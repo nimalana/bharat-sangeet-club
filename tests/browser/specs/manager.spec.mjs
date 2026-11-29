@@ -15,14 +15,18 @@ test("manager sees the waiting request in their group and no club-wide managemen
   await expectAbsences(page, "groups", "member", fx());
   await expect(page.getByRole("button", { name: new RegExp(t.groupA.replace(/[[\]]/g, "\\$&")) })).toContainText(/[12] requests? to review/);
   await page.getByRole("button", { name: new RegExp(t.groupA.replace(/[[\]]/g, "\\$&")) }).click();
+  // Since Phase 3.2 a group's page is tabs: the waiting requests are on Requests (a tab only those who may review see) and Group settings
+  // is on Roster.
+  await page.getByRole("tab", { name: /^Requests/ }).click();
   const people = page.getByRole("region", { name: `People in ${t.groupA}` });
   await expect(people.getByRole("heading", { name: /Requests to join/ })).toBeVisible();
   // hist's request stays waiting in every run (nohist's is approved by a journey, which may have run before this test).
   await expect(people.locator("li, article, div", { hasText: "E2E With History" }).filter({ has: page.getByRole("button", { name: "Approve" }) }).last()).toBeVisible();
+  await shoot(page, { role: "manager", screen: "group-people", run: fx().run });
+  await page.getByRole("tab", { name: "Roster" }).click();
   await expect(people.getByRole("button", { name: "Group settings" })).toBeVisible();
   // Club management stays closed: no club-wide posting, no new group.
   await expect(page.getByRole("button", { name: /New group/ })).toHaveCount(0);
-  await shoot(page, { role: "manager", screen: "group-people", run: fx().run });
 });
 
 test("manager's finances and calendar stay the member's: no ledger, no date editing", async ({ page }) => {

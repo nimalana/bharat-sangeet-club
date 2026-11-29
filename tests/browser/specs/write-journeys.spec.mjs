@@ -95,6 +95,8 @@ test.describe("group manager", () => {
     const { titles } = fx();
     await openScreen(page, "groups");
     await page.getByRole("button", { name: new RegExp(titles.groupA.replace(/[[\]]/g, "\\$&")) }).click();
+    // The requests are on the group's Requests tab, the members on its Roster tab (Phase 3.2).
+    await page.getByRole("tab", { name: /^Requests/ }).click();
     const people = page.getByRole("region", { name: `People in ${titles.groupA}` });
     const request = people.locator("li, article, div", { hasText: "E2E No History" }).filter({ has: page.getByRole("button", { name: "Approve" }) }).last();
     await expect(request).toBeVisible();
@@ -103,6 +105,7 @@ test.describe("group manager", () => {
     // Their request is gone (the other waiting request, hist's, keeps its button) and they are listed among the members.
     await expect(people.getByRole("button", { name: "Approve" })).toHaveCount(1);
     await expect(people.locator("li, article, div", { hasText: "E2E With History" }).filter({ has: page.getByRole("button", { name: "Approve" }) }).last()).toBeVisible();
+    await page.getByRole("tab", { name: "Roster" }).click();
     await expect(people.getByText("E2E No History")).toBeVisible();
   });
 });
@@ -195,13 +198,13 @@ test.describe("executive", () => {
     await page.getByRole("tab", { name: "expenses" }).click();
     const row = page.locator(".finance-table-row", { hasText: titles.expToVoid });
     await expect(row).toBeVisible();
-    await row.getByRole("button", { name: "Void" }).click();
+    await row.getByRole("button", { name: "Void", exact: true }).click();
     const dialog = page.getByRole("dialog").filter({ hasText: "Void this expense?" });
     await dialog.getByLabel("Reason").fill("Entered twice by the browser suite");
     await dialog.getByRole("button", { name: "Void expense" }).click();
     await expect(toast(page)).toHaveText(/Expense voided/);
     await expect(row).toContainText("voided");
-    await expect(row.getByRole("button", { name: "Void" })).toHaveCount(0);
-    await expect(row.getByRole("button", { name: "Edit" })).toHaveCount(0);
+    await expect(row.getByRole("button", { name: "Void", exact: true })).toHaveCount(0);
+    await expect(row.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   });
 });

@@ -147,18 +147,18 @@ export async function seed(ctx) {
   });
 
   // ---- finance --------------------------------------------------------------------------------------------
-  // The app's uploadDocument(): file to finance-private, a finance_documents record, then the links.
+  // The app's uploadDocument(): file to finance-private, then ONE register_finance_document call creates the record and every link
+  // (the four document tables take no direct writes since 20261128029000).
   async function uploadDoc(who, { type = "receipt", title, buffer = png(), mime = "image/png", name = "receipt.png", last4 = null, links = {} }) {
     const client = c[who];
     const path = `${id[who]}/${uid()}-${name}`;
     succeeded(await put(client, "finance-private", path, buffer, mime), `upload ${title}`);
-    const saved = succeeded(await client.from("finance_documents").insert({ document_type: type, title, storage_path: path, mime_type: mime, file_size_bytes: buffer.length, payment_card_last4: last4, uploaded_by: id[who] }).select("id").single(), `record ${title}`);
-    const requests = [];
-    if (links.expenseId) requests.push(client.from("finance_expense_documents").insert({ expense_id: links.expenseId, document_id: saved.id }));
-    if (links.reimbursementId) requests.push(client.from("finance_reimbursement_documents").insert({ reimbursement_id: links.reimbursementId, document_id: saved.id }));
-    if (links.claimId) requests.push(client.from("finance_claim_documents").insert({ claim_id: links.claimId, document_id: saved.id }));
-    for (const res of await Promise.all(requests)) if (res.error) throw new Error(`linking ${title} failed: ${describeError(res.error)}`);
-    return { id: Number(saved.id), path };
+    const saved = await client.rpc("register_finance_document", {
+      p_storage_path: path, p_document_type: type, p_title: title, p_mime_type: mime, p_file_size_bytes: buffer.length, p_payment_card_last4: last4 ?? undefined,
+      p_expense_id: links.expenseId || undefined, p_reimbursement_id: links.reimbursementId || undefined, p_claim_id: links.claimId || undefined,
+    });
+    if (saved.error) throw new Error(`record ${title} failed: ${describeError(saved.error)}`);
+    return { id: Number(saved.data), path };
   }
   async function memberRequest(key, text, amount, { extraReceipt = false } = {}) {
     const description = label(key, text);

@@ -216,28 +216,42 @@ test.describe("files from Storage", () => {
     });
   });
 
-  test.describe("opened in a new tab, as the screens do today", () => {
+  test.describe("opened in the preview dialog, and from there in a new tab", () => {
     test.use({ role: "executive" });
 
-    test("a receipt and a library file open on their signed addresses (the page keeps no link to the tab)", async ({ page, context }) => {
-      const t = fx().titles;
+    // Phase 3.3: a receipt chip and a library file's Open show the file over the page first (PreviewDialog); "Open in a new tab" is in every
+    // preview. The address the preview shows the file from and the address the new tab opens must be the same signed address.
+    async function openedFromPreview(page, context, { element, bucket }) {
       const base = new URL(loadState().supabaseUrl).origin;
+      const signed = new RegExp(`^${base.replace(/\./g, "\\.")}/storage/v1/object/sign/${bucket}/`);
+      const preview = page.getByRole("dialog").filter({ has: page.getByRole("link", { name: "Open in a new tab" }) });
+      const link = preview.getByRole("link", { name: "Open in a new tab" });
+      await expect(link).toHaveAttribute("href", signed);
+      const address = await link.getAttribute("href");
+      await expect(preview.locator(element), "the preview shows the file from the signed address").toHaveAttribute("src", address);
+      const popup = context.waitForEvent("page");
+      await link.click();
+      const tab = await popup;
+      await tab.waitForURL(signed);
+      expect(tab.url(), "the new tab opens the very address the preview used").toBe(address);
+      expect(await tab.evaluate(() => window.opener), "noopener: the tab cannot reach the portal").toBeNull();
+      await tab.close();
+      return preview;
+    }
+
+    test("a receipt and a library file open on their signed addresses in a preview, and the new tab keeps no link to the page", async ({ page, context }) => {
+      const t = fx().titles;
       await openScreen(page, "finances");
       await page.getByRole("tab", { name: "reimbursements" }).click();
-      const popup = context.waitForEvent("page");
       await page.locator(".reimbursement-card", { hasText: t.reqToPay }).locator(".document-chip").first().click();
-      const receiptTab = await popup;
-      await receiptTab.waitForURL(new RegExp(`^${base.replace(/\./g, "\\.")}/storage/v1/object/sign/finance-private/`));
-      expect(await receiptTab.evaluate(() => window.opener), "noopener: the tab cannot reach the portal").toBeNull();
-      await receiptTab.close();
+      const receipt = await openedFromPreview(page, context, { element: "img", bucket: "finance-private" });
+      await receipt.getByRole("button", { name: "Close" }).click();
+      await expect(receipt).toHaveCount(0);
 
       await openScreen(page, "documents");
       await page.getByRole("button", { name: new RegExp(t.fileKept.replace(/[[\]]/g, "\\$&")) }).click();
-      const second = context.waitForEvent("page");
       await page.getByRole("dialog").getByRole("button", { name: /Open file/ }).click();
-      const fileTab = await second;
-      await fileTab.waitForURL(new RegExp(`^${base.replace(/\./g, "\\.")}/storage/v1/object/sign/club-resources/`));
-      await fileTab.close();
+      await openedFromPreview(page, context, { element: "iframe", bucket: "club-resources" });
     });
   });
 });
