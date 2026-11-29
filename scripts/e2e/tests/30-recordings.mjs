@@ -214,45 +214,36 @@ export default async function recordings(t, ctx) {
   });
 
   // ---------------------------------------------------------------- legacy copies in club-archive
+  // The one-off copy of the old archive recordings (20260907000000) ran inside a migration, so a recordings row with
+  // storage_bucket 'club-archive' exists only for rows that migration made. Since 20261128032100 a signed-in person can no
+  // longer write such a row (it let a member register someone else's unregistered file and read, overwrite or delete it).
+  // Reading, archiving and restoring a migration-made row is proven in supabase/tests/78_recording_bucket_binding.test.sql
+  // (a row inserted with no signed-in user, exactly as the migration inserted it); it cannot be built through the API here.
 
-  await t.test("a recording copied from the legacy archive (bucket club-archive) plays for the group; the row records the bucket so the app offers Archive but not Delete", async () => {
+  await t.test("a signed-in person can no longer register a recordings row against the club-archive bucket; the refused row leaves nothing behind, and members cannot touch the file", async () => {
     s.legacy = { path: `${id.execA}/${uid()}-legacy.wav`, bytes: wav(0.25) };
     s.legacy.url = await putAndVerify(c.execA, "club-archive", s.legacy.path, s.legacy.bytes, "audio/wav", "legacy file");
     s.legacy.fresh = await freshUrl(c.execA, "club-archive", s.legacy.path);
     s.legacy.itemId = succeeded(await c.execA.from("archive_items").insert({ title: mark("Legacy concert"), description: "legacy", type: "recording", storage_path: s.legacy.path, visibility: "members", subgroup_id: g.A, is_public: false, uploaded_by: id.execA }).select("id").single(), "insert archive item").id;
-    s.legacy.id = succeeded(await c.execA.from("recordings").insert(payload({ title: mark("Legacy copy"), subgroup_id: g.A, storage_path: s.legacy.path, storage_bucket: "club-archive", uploaded_by: id.execA, status: "published", published_at: new Date().toISOString(), audience: "subgroup" })).select("id").single(), "insert legacy recording copy").id;
-    for (const key of ["member1", "leader"]) {
-      const row = succeeded(await c[key].from("recordings").select("*").eq("id", s.legacy.id).single(), `${key} reads legacy recording`);
-      equal(row.storage_bucket, "club-archive", "bucket recorded on the row");
-      // recordingBucket(row) in the app picks the bucket to sign from, and sharedWithLegacy hides Delete.
-      const bucket = row.storage_bucket || "recordings";
-      ok(bucket !== "recordings", "the app would offer Delete for a legacy-bucket recording");
-      const signed = succeeded(await sign(c[key], bucket, row.storage_path, 1800), `${key} signs the legacy file`);
-      const got = await download(signed.signedUrl);
-      equal(got.status, 200, `${key} download status`);
-      equal(got.sha, sha256(s.legacy.bytes), `${key} downloaded bytes`);
-    }
-    ok(!(await sign(c.member2, "club-archive", s.legacy.path)).data?.signedUrl, "member2 (other group) could sign the legacy file");
+    const attempt = (uploader) => payload({ title: mark("Legacy copy"), subgroup_id: g.A, storage_path: s.legacy.path, storage_bucket: "club-archive", uploaded_by: uploader, status: "published", published_at: new Date().toISOString(), audience: "subgroup" });
+    refused(await c.execA.from("recordings").insert(attempt(id.execA)).select("id"), "an executive registering a recording in club-archive", /only be registered in the recordings bucket/i);
+    refused(await c.member1.from("recordings").insert(attempt(id.member1)).select("id"), "a member registering a recording in club-archive", /only be registered in the recordings bucket/i);
+    equal(rowsOf(await c.execA.from("recordings").select("id").eq("storage_path", s.legacy.path).limit(1), "refused rows").length, 0, "recordings rows that point at the club-archive file");
+    ok(!(await sign(c.member2, "club-archive", s.legacy.path)).data?.signedUrl, "member2 (other group) could sign the club-archive file");
   });
 
-  await t.test("the legacy file cannot be deleted by members, and the club-archive manager's own guard sees the shared recording row", async () => {
+  await t.test("a club-archive file cannot be deleted by members or by a group manager", async () => {
     const removed = await c.member1.storage.from("club-archive").remove([s.legacy.path]);
     ok(!removed.data?.length, "a plain member removed a club-archive file");
     const removedByManager = await c.manager.storage.from("club-archive").remove([s.legacy.path]);
     ok(!removedByManager.data?.length, "a group manager removed a club-archive file");
-    // ClubArchiveManager.remove(): a recordings row with the same storage_path blocks the delete.
-    const shared = rowsOf(await c.execA.from("recordings").select("id").eq("storage_path", s.legacy.path).limit(1), "shared-file check");
-    equal(shared.length, 1, "recordings rows that share the legacy file");
   });
 
-  await t.test("the legacy-copied recording can be archived and restored (Archive is the supported action)", async () => {
-    succeeded(await c.execA.from("recordings").update({ status: "archived" }).eq("id", s.legacy.id).select("id"), "archive legacy copy");
-    equal(rowsOf(await c.member1.from("recordings").select("id").eq("id", s.legacy.id).eq("status", "published"), "member1 published list").length, 0, "archived legacy copy still published");
-    succeeded(await c.execA.from("recordings").update({ status: "published" }).eq("id", s.legacy.id).select("id"), "restore legacy copy");
+  await t.observe("recordings copied from the legacy archive by the migration keep reading, archiving and restoring: proven in SQL, not here", async () => {
+    return "A recordings row with storage_bucket 'club-archive' can only be made with no signed-in user (the legacy copy ran in a migration), so the API suite cannot build one. supabase/tests/78_recording_bucket_binding.test.sql inserts exactly such a row and checks that the group still reads the file, that a member of another group does not, and that the row vouches only for the bucket it names.";
   });
 
-  await t.test("cleanup of the legacy fixture: row of the copy, then the file from club-archive, then the archive item; all gone", async () => {
-    succeeded(await c.execA.from("recordings").delete().eq("id", s.legacy.id).select("id"), "delete the recording copy");
+  await t.test("cleanup of the club-archive fixture: the file from club-archive, then the archive item; all gone", async () => {
     const removed = await c.execA.storage.from("club-archive").remove([s.legacy.path]);
     equal(removed.data?.length, 1, "executive removing the club-archive file");
     succeeded(await c.execA.from("archive_items").delete().eq("id", s.legacy.itemId).select("id"), "delete archive item");

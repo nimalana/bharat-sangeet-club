@@ -49,7 +49,7 @@ node scripts/e2e/run.mjs [--only groups,finance] [--json out.json]
 | 03 membership gate | the setup SQL's fresh sign-up is pending and reads nothing (every table of `inventory.json`, every bucket), its writes and the queue are refused in words, executives see it in the queue and the menu count, decline it, another executive undoes that, a second decision is refused, it reads and writes like a member afterwards, and it is deleted at the end |
 | 10 groups | join requests approved by a non-executive manager (member sees the workspace in the same session), waitlist, decline, removal, a removed member cannot rejoin an open group |
 | 20 calendar | event and announcement create, edit (`updated_at`), pin, delete, visibility, cross-executive edit |
-| 30 recordings | upload via Storage, draft, publish, notation file, delete in the app's order, non-uploader refused, legacy club-archive copy plays and is archive-only |
+| 30 recordings | upload via Storage, draft, publish, notation file, delete in the app's order, non-uploader refused, a signed-in person cannot register a recording against the club-archive bucket (the legacy copy is proven in SQL) |
 | 40 resources | folders, import batch, upload, the app's own list query, rename, visibility, archive, restore, delete, discard a failed upload, group manager rights, links |
 | 50 attendance | draft edit/delete, open, rotate code, check in, mark, clear, absence forms, close, void and totals, thresholds |
 | 60 finance | reimbursement lifecycle with receipts in `finance-private`, club expense, income, funding claims, the five summary cards against a hand-computed ledger, the `create_funding_claim` race |

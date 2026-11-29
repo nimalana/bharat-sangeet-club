@@ -139,8 +139,8 @@ export default async function finance(t, ctx) {
     nothingHappened(await c.member1.from("finance_payments").insert({ direction: "inflow", purpose: "income", amount: 1, description: mark("forged income") }).select(), "member1 inserting a payment");
     equal(money((await reimbursementRow("member1", s.r1.reimbursementId)).requested_amount), 45.5, "amount after the direct write attempts");
 
-    refused(await c.member1.rpc("remove_finance_document", { p_document_id: s.r1.doc2.id }), "removing the only receipt of a waiting request", /needs a receipt/i);
-    refused(await c.member2.rpc("remove_finance_document", { p_document_id: s.r1.doc2.id }), "another member removing the receipt", /not found/i);
+    refused(await c.member1.rpc("remove_finance_document", { p_document_id: s.r1.doc.id }), "removing the only receipt of a waiting request", /needs a receipt/i);
+    refused(await c.member2.rpc("remove_finance_document", { p_document_id: s.r1.doc.id }), "another member removing the receipt", /not found/i);
     const direct = await c.member1.storage.from(BUCKET).remove([s.r1.doc.path]);
     equal((direct.data || []).length, 0, "objects removed straight from storage while the record exists");
     succeeded(await sign(c.member1, BUCKET, s.r1.doc.path, 60), "the registered receipt is still signable");
