@@ -85,11 +85,11 @@ begin
       continue;
     end if;
     for role_name in select unnest(array['anon', 'authenticated']) loop
-      select string_agg(p, ',' order by p) into held from unnest(all_privs) p where has_table_privilege(role_name, rel.oid, p);
+      select string_agg(p, ',' order by p collate "C") into held from unnest(all_privs) p where has_table_privilege(role_name, rel.oid, p);
       -- privileges that exist for some columns only (has_column_privilege is also true for a table-wide privilege)
       select string_agg(format('%s(%s)', priv, cols), ' ' order by priv) into held_cols
       from (
-        select priv, string_agg(a.attname, ',' order by a.attname) as cols
+        select priv, string_agg(a.attname, ',' order by a.attname collate "C") as cols
         from pg_attribute a cross join unnest(array['INSERT', 'REFERENCES', 'SELECT', 'UPDATE']) priv
         where a.attrelid = rel.oid and a.attnum > 0 and not a.attisdropped
           and not has_table_privilege(role_name, rel.oid, priv)
@@ -124,7 +124,7 @@ begin
     where n.nspname in ('public', 'private') and c.relkind = 'S'
     order by 2, 3
   loop
-    select string_agg(p, ',' order by p) into held from unnest(array['SELECT', 'UPDATE', 'USAGE']) p where has_sequence_privilege(seq.rolname, seq.oid, p);
+    select string_agg(p, ',' order by p collate "C") into held from unnest(array['SELECT', 'UPDATE', 'USAGE']) p where has_sequence_privilege(seq.rolname, seq.oid, p);
     if coalesce(held, '') <> (case when seq.needs_usage then 'USAGE' else '' end) then
       problems := problems || format('sequence %s: %s holds [%s]; expected %s', seq.name, seq.rolname, coalesce(held, ''),
         case when seq.needs_usage then 'USAGE only (a column default calls nextval)' else 'nothing (identity columns need no sequence privilege)' end);

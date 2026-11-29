@@ -59,19 +59,19 @@ declare
   v_rec1 bigint; v_rec2 bigint; v_rec3 bigint; v_rec4 bigint;
   v_doc bigint;
   -- the probes: label of the subject, then the SQL that lists the rows seen (label order)
-  q_archive text := $q$select coalesce(string_agg(title, ',' order by title), '') from public.archive_items where title like 'M77 %'$q$;
-  q_archive_obj text := $q$select coalesce(string_agg(split_part(name, '/', 2), ',' order by name), '') from storage.objects where bucket_id = 'club-archive' and name like 'm77/%'$q$;
-  q_resources text := $q$select coalesce(string_agg(title, ',' order by title), '') from public.resources where title like 'M77 %'$q$;
-  q_resource_obj text := $q$select coalesce(string_agg(split_part(name, '/', 2), ',' order by name), '') from storage.objects where bucket_id = 'club-resources' and name like 'm77/%'$q$;
-  q_recordings text := $q$select coalesce(string_agg(title, ',' order by title), '') from public.recordings where title like 'M77 %'$q$;
-  q_recording_obj text := $q$select coalesce(string_agg(split_part(name, '/', 3), ',' order by name), '') from storage.objects where bucket_id = 'recordings' and name like '%/m77/%'$q$;
-  q_notes text := $q$select coalesce(string_agg(title, ',' order by title), '') from public.recording_notes where title like 'M77 %'$q$;
-  q_notation_obj text := $q$select coalesce(string_agg(split_part(name, '/', 3), ',' order by name), '') from storage.objects where bucket_id = 'recording-notations' and name like '%/m77/%'$q$;
-  q_events text := $q$select coalesce(string_agg(title, ',' order by title), '') from public.events where title like 'M77 %'$q$;
-  q_announcements text := $q$select coalesce(string_agg(title, ',' order by title), '') from public.announcements where title like 'M77 %'$q$;
-  q_proof_obj text := $q$select coalesce(string_agg(split_part(name, '/', 4), ',' order by name), '') from storage.objects where bucket_id = 'attendance-excuses' and name like '%/m77/%'$q$;
-  q_finance_obj text := $q$select coalesce(string_agg(split_part(name, '/', 3), ',' order by name), '') from storage.objects where bucket_id = 'finance-private' and name like '%/m77/%'$q$;
-  q_imports text := $q$select coalesce(string_agg(name, ',' order by name), '') from public.resource_imports where name like 'M77 %'$q$;
+  q_archive text := $q$select coalesce(string_agg(title, ',' order by title collate "C"), '') from public.archive_items where title like 'M77 %'$q$;
+  q_archive_obj text := $q$select coalesce(string_agg(split_part(name, '/', 2), ',' order by name collate "C"), '') from storage.objects where bucket_id = 'club-archive' and name like 'm77/%'$q$;
+  q_resources text := $q$select coalesce(string_agg(title, ',' order by title collate "C"), '') from public.resources where title like 'M77 %'$q$;
+  q_resource_obj text := $q$select coalesce(string_agg(split_part(name, '/', 2), ',' order by name collate "C"), '') from storage.objects where bucket_id = 'club-resources' and name like 'm77/%'$q$;
+  q_recordings text := $q$select coalesce(string_agg(title, ',' order by title collate "C"), '') from public.recordings where title like 'M77 %'$q$;
+  q_recording_obj text := $q$select coalesce(string_agg(split_part(name, '/', 3), ',' order by name collate "C"), '') from storage.objects where bucket_id = 'recordings' and name like '%/m77/%'$q$;
+  q_notes text := $q$select coalesce(string_agg(title, ',' order by title collate "C"), '') from public.recording_notes where title like 'M77 %'$q$;
+  q_notation_obj text := $q$select coalesce(string_agg(split_part(name, '/', 3), ',' order by name collate "C"), '') from storage.objects where bucket_id = 'recording-notations' and name like '%/m77/%'$q$;
+  q_events text := $q$select coalesce(string_agg(title, ',' order by title collate "C"), '') from public.events where title like 'M77 %'$q$;
+  q_announcements text := $q$select coalesce(string_agg(title, ',' order by title collate "C"), '') from public.announcements where title like 'M77 %'$q$;
+  q_proof_obj text := $q$select coalesce(string_agg(split_part(name, '/', 4), ',' order by name collate "C"), '') from storage.objects where bucket_id = 'attendance-excuses' and name like '%/m77/%'$q$;
+  q_finance_obj text := $q$select coalesce(string_agg(split_part(name, '/', 3), ',' order by name collate "C"), '') from storage.objects where bucket_id = 'finance-private' and name like '%/m77/%'$q$;
+  q_imports text := $q$select coalesce(string_agg(name, ',' order by name collate "C"), '') from public.resource_imports where name like 'M77 %'$q$;
   n bigint;
   message text;
 begin

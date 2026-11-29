@@ -141,7 +141,7 @@ begin
   perform test.expect('excuses before', 'removed', test.meetings_seen(v_removed, 'attendance_excuses'), 'G,club');
   perform test.expect('remediations before', 'left', test.meetings_seen(v_left, 'attendance_remediations'), 'G,club');
   perform test.expect('proof before', 'removed', test.seen_as(v_removed, format('select count(*) from storage.objects where bucket_id = ''attendance-excuses'' and name = %L', v_proof_removed)), '1');
-  perform test.expect('group content before', 'removed', test.seen_as(v_removed, $q$select string_agg(title, ',' order by title) from public.announcements where title like 'F77 %'$q$), 'F77 G news,F77 club news');
+  perform test.expect('group content before', 'removed', test.seen_as(v_removed, $q$select string_agg(title, ',' order by title collate "C") from public.announcements where title like 'F77 %'$q$), 'F77 G news,F77 club news');
 
   -- ---------------------------------------------------------------------------------------------------
   -- The removals: a manager removes `removed` and `mover` (from G), `left` leaves
@@ -252,19 +252,19 @@ begin
   -- ---------------------------------------------------------------------------------------------------
   foreach who in array array['removed', 'left', 'mover'] loop
     uid := case who when 'removed' then v_removed when 'left' then v_left else v_mover end;
-    perform test.expect('announcements', who, test.seen_as(uid, $q$select string_agg(title, ',' order by title) from public.announcements where title like 'F77 %'$q$), 'F77 club news');
-    perform test.expect('events', who, test.seen_as(uid, $q$select string_agg(title, ',' order by title) from public.events where title like 'F77 %'$q$), 'F77 club concert');
-    perform test.expect('resources', who, test.seen_as(uid, $q$select string_agg(title, ',' order by title) from public.resources where title like 'F77 %'$q$), 'F77 club score');
-    perform test.expect('resource files', who, test.seen_as(uid, $q$select string_agg(name, ',' order by name) from storage.objects where bucket_id = 'club-resources' and name like 'f77/%'$q$), 'f77/club-score.pdf');
-    perform test.expect('recordings', who, test.seen_as(uid, $q$select coalesce(string_agg(title, ',' order by title), '') from public.recordings where title like 'F77 %'$q$), '');
+    perform test.expect('announcements', who, test.seen_as(uid, $q$select string_agg(title, ',' order by title collate "C") from public.announcements where title like 'F77 %'$q$), 'F77 club news');
+    perform test.expect('events', who, test.seen_as(uid, $q$select string_agg(title, ',' order by title collate "C") from public.events where title like 'F77 %'$q$), 'F77 club concert');
+    perform test.expect('resources', who, test.seen_as(uid, $q$select string_agg(title, ',' order by title collate "C") from public.resources where title like 'F77 %'$q$), 'F77 club score');
+    perform test.expect('resource files', who, test.seen_as(uid, $q$select string_agg(name, ',' order by name collate "C") from storage.objects where bucket_id = 'club-resources' and name like 'f77/%'$q$), 'f77/club-score.pdf');
+    perform test.expect('recordings', who, test.seen_as(uid, $q$select coalesce(string_agg(title, ',' order by title collate "C"), '') from public.recordings where title like 'F77 %'$q$), '');
     perform test.expect('recording files', who, test.seen_as(uid, format('select count(*) from storage.objects where bucket_id = ''recordings'' and name = %L', v_stay || '/f77/g-take.webm')), '0');
-    perform test.expect('archive_items', who, test.seen_as(uid, $q$select coalesce(string_agg(title, ',' order by title), '') from public.archive_items where title like 'F77 %'$q$), '');
+    perform test.expect('archive_items', who, test.seen_as(uid, $q$select coalesce(string_agg(title, ',' order by title collate "C"), '') from public.archive_items where title like 'F77 %'$q$), '');
     perform test.expect('bootstrap announcements', who, test.seen_as(uid, $q$select (select count(*) from jsonb_array_elements(public.get_portal_bootstrap() -> 'announcements') a where a ->> 'title' like 'F77 %')::text$q$), '1');
     perform test.expect('pending requests of the group', who, test.seen_as(uid, format('select count(*) from public.list_subgroup_roster(%s) r where r.status in (''pending'', ''waitlisted'')', v_g)), '0');
   end loop;
-  perform test.expect('announcements', 'stay', test.seen_as(v_stay, $q$select string_agg(title, ',' order by title) from public.announcements where title like 'F77 %'$q$), 'F77 G news,F77 club news');
+  perform test.expect('announcements', 'stay', test.seen_as(v_stay, $q$select string_agg(title, ',' order by title collate "C") from public.announcements where title like 'F77 %'$q$), 'F77 G news,F77 club news');
   perform test.expect('pending requests of the group', 'manager', test.seen_as(v_mgr, format('select count(*) from public.list_subgroup_roster(%s) r where r.status = ''pending''', v_g)), '1');
-  perform test.expect('recordings', 'stay', test.seen_as(v_stay, $q$select string_agg(title, ',' order by title) from public.recordings where title like 'F77 %'$q$), 'F77 G take');
+  perform test.expect('recordings', 'stay', test.seen_as(v_stay, $q$select string_agg(title, ',' order by title collate "C") from public.recordings where title like 'F77 %'$q$), 'F77 G take');
   -- what the mover still has in H is not touched
   perform test.expect('H announcements', 'mover', test.seen_as(v_mover, $q$select count(*) from public.subgroup_memberships where member_id = auth.uid() and status = 'active'$q$), '1');
   -- the member's own membership row stays visible to them (the screen says "removed"), and the active roster is the club-wide directory
@@ -274,7 +274,7 @@ begin
     (select count(*)::text from public.subgroup_memberships where subgroup_id = v_g and status = 'active'));
   -- the removed member's own recordings stay readable to them (a decision), the group's other recordings do not
   insert into public.recordings (title, subgroup_id, uploaded_by, storage_path, status, audience) values ('F77 removed own take', v_g, v_removed, v_removed || '/f77/own.webm', 'draft', 'subgroup');
-  perform test.expect('own upload', 'removed', test.seen_as(v_removed, $q$select string_agg(title, ',' order by title) from public.recordings where title like 'F77 %'$q$), 'F77 removed own take');
+  perform test.expect('own upload', 'removed', test.seen_as(v_removed, $q$select string_agg(title, ',' order by title collate "C") from public.recordings where title like 'F77 %'$q$), 'F77 removed own take');
 
   -- ---------------------------------------------------------------------------------------------------
   -- After: the write side

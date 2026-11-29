@@ -452,7 +452,7 @@ begin
     -- The write policies are one per command, so a SELECT sees one permissive policy
     -- only (a FOR ALL policy next to the read policy was the advisor's complaint).
     assert (select count(*) from pg_policies where schemaname = 'public' and tablename = 'resource_tags' and permissive = 'PERMISSIVE' and cmd in ('SELECT', 'ALL')) = 1, 'one permissive policy applies to reading tags';
-    assert (select string_agg(cmd, ',' order by cmd) from pg_policies where schemaname = 'public' and tablename = 'resource_tags' and permissive = 'PERMISSIVE') = 'DELETE,INSERT,SELECT,UPDATE', 'tags have a policy for each command and none for all';
+    assert (select string_agg(cmd, ',' order by cmd collate "C") from pg_policies where schemaname = 'public' and tablename = 'resource_tags' and permissive = 'PERMISSIVE') = 'DELETE,INSERT,SELECT,UPDATE', 'tags have a policy for each command and none for all';
 
     -- =======================================================================
     -- H. private.can_view_resource (used by the tag assignment and Storage

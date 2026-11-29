@@ -153,7 +153,7 @@ begin
   insert into public.resources(node_kind, media_kind, title, subgroup_id, visibility, status, storage_bucket, storage_path, created_by)
   values ('file', 'other', 'Row planted row', v_a, 'members', 'ready', 'club-archive', v_planted_file, v_mgr_a);
   -- (the query of docs/RELEASE_ORDER.md "club-archive rows in the library")
-  select string_agg(r.title, ', ' order by r.title) into v_found
+  select string_agg(r.title, ', ' order by r.title collate "C") into v_found
   from public.resources r
   left join public.profiles p on p.id = r.created_by
   where r.storage_bucket = 'club-archive' and (p.id is null or p.role not in ('executive', 'admin') or p.status <> 'active');
@@ -218,7 +218,7 @@ begin
   -- E. Catalog: the storage policies where a row vouches for an object, and the guard each one has. A new policy that
   --    reads another table by `storage_path = objects.name` fails here until it is added with its reason.
   -- -----------------------------------------------------------------------------------------------------
-  select string_agg(polname, ', ' order by polname) into v_msg
+  select string_agg(polname, ', ' order by polname collate "C") into v_msg
   from pg_policy
   where polrelid = 'storage.objects'::regclass
     and pg_get_expr(polqual, polrelid) ~ 'storage_path = objects\.name'
