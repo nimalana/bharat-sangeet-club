@@ -3,8 +3,10 @@
 //
 // Source: Supabase's TypeScript type generator (the Supabase MCP tool `generate_typescript_types`, which is the same
 //   as `supabase gen types typescript --project-id <ref> --schema public`), run against the TEST project
-//   bharat-sangeet-test (ref bldytniesexkwbtyinsi), which has all 63 migrations applied. It matches migration
-//   20261127090100 (the last file in supabase/migrations). Postgres 17 catalog, PostgrestVersion 17.1.
+//   bharat-sangeet-test (ref bldytniesexkwbtyinsi), which has all 82 migrations applied. It matches migration
+//   20261128032200 (the last file in supabase/migrations); regenerated on 2026-11-29 after that file was applied and
+//   found identical below this header to the previous 63-migration output (the later migrations add constraints,
+//   triggers and `private` functions, none of which appear in the public types). Postgres 17 catalog, PostgrestVersion 17.1.
 // To regenerate it after a new migration: docs/ARCHITECTURE.md, "Database types".
 // The app imports it through lib/db.ts (Tables<"x">, Enums<"x">, Functions<"rpc">), never directly.
 export type Json =
