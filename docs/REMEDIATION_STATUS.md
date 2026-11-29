@@ -92,7 +92,9 @@ On a clean replay of all 79 migrations (`20260810000000` to `20261128031000`) on
 | `eslint .` | 0 errors, 12 warnings (all `no-img-element`) |
 | `scripts/contract-check/run.sh` | 0 failures: 64 RPC calls, 78 table calls, 16 storage clients checked against the replayed database; the P1-08 scan found 29 `currentTarget` reads and 0 after an `await` |
 
-**Not run, and not verified here:** the API-level end-to-end suites (`scripts/e2e`) and the browser suite (`tests/browser`), which need the test project `bharat-sangeet-test`. The plan's section 11 records the API suite passing (111 of 111) and all SQL suites on that project for the first 63 migrations. The 16 migrations `20261128*`, the Phase 3 frontend and their end-to-end changes have only local evidence: the commits say "e2e (not run here)" and "Not run (no test project here)", and plan section 12's closing note says a last full browser run after Phase 4 is integrated is still to come. Nothing here was checked on a hosted Supabase Storage or Auth service, in Google sign-in, or in any dashboard.
+**Run later on the test project `bharat-sangeet-test` (29 Nov 2026):** all 82 migrations applied there, the generated types identical to `lib/database.types.ts`, 43 of 43 SQL suites pass on the hosted database (hosted Postgres sorts text differently, so five suites got an explicit `collate "C"`), the API end-to-end suite passes 122 of 122, and the browser suite passes 56 tests with 4 known-problem tests skipped (`tests/browser`, production build in real Chromium; the colour-contrast question and the cosmetic notes are in `KNOWN_GAPS.md` section 5). The test counts above in this section were taken before that run.
+
+**Not run, and not verified:** production (its schema, data volumes and Auth settings were never read), other browsers than Chromium, real phones, the CDN, Google sign-in, real email, hosted Storage limits above the test project's.
 
 ## Decisions D1 to D9
 

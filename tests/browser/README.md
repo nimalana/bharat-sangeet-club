@@ -50,6 +50,8 @@ and nothing under `app/`, `components/` or `lib/` was changed for the suite.
 
 Since Phase 3.2 (P3-06) a member with no phone, class year or voice/instrument is asked to "Complete your profile" once, over the home page, until the browser remembers an answer (`localStorage` `bharat-sangeet-profile-step:<user id>`). The e2e accounts have none of those details, so `prepareContext` starts every context with the answer "skipped" already given; `test.use({ profileStep: "due" })` gives a first visit (used by `member.spec.mjs`).
 
+Every smoke test also checks, at 390 px, that no button's text is painted outside its button (`expectNoClippedLabels` in `support/screens.mjs`; text inside a box that clips on purpose, like a long title's "...", is not counted). It exists because a row of `flex: 1` buttons with the 44 px minimum width shrank below its own text on a phone.
+
 A session stays valid after a deactivation (the database, not the token, refuses a deactivated member); the deactivated tests rely on that.
 
 ### The guard on every page

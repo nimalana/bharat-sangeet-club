@@ -67,3 +67,17 @@ The independent review of Phase 4 found three defects that were fixed (`20261128
 - **An amount of `Infinity` is refused by the column, with the database's own words.** `numeric(12,2)` answers 22003 "numeric field overflow" before a row exists, so nothing is stored; the sentence for zero and negative amounts ("amount must be greater than zero") is only used for NaN, zero, negative and a sum that rounds to 0.00. Nobody can type Infinity in a number box.
 - **`recordings.duration_seconds` is an unbounded `numeric`** and accepts NaN or Infinity; the recording screens only display it. It is not money and is listed as an exception in `supabase/tests/78_nan_amounts.test.sql`.
 - **The folder rules of `20261128032200` do not apply to executives,** and the new triggers do not clean rows that exist already (a row planted before them stays until somebody deletes it: the query is in `RELEASE_ORDER.md`, "Manual steps", item 5). An executive can already read, overwrite and delete every library, archive and finance file, so a row of theirs adds nothing.
+
+## 5. What the real-browser run of Phase 3 left open (29 Nov 2026)
+
+`tests/browser` was run on a production build in real Chromium against the real test project: 56 tests pass, 4 known-problem tests are skipped (`findings.spec`). It found and fixed three things (the sideways scroll of a group page on a phone, and two phone buttons whose label stuck out: Deactivate/Reactivate in Admin and Withdraw on a member's requests; each has a check in the suite). These were seen and left, none of them a failure:
+
+- **The colour contrast of the grey 12 px text** (attendance and a few captions) is below 4.5:1 on the paper background. The browser suite does not run axe; only the component tests do, and jsdom cannot compute colours. A design decision: darken the grey, or accept it.
+- **On a phone the selected tab of a group's page can be outside the visible part of the tab strip** (the strip scrolls and the selected tab is not scrolled into view: `features/groups/components/group-tabs.tsx`). Example: with Requests selected only "Announcements ... Record" show.
+- **At desktop width an email address can wrap in the middle of a word** in the Members cards and the Admin table (for example `e2e-admin@example.co` / `m`), because the text is now 12 px and the columns are narrow and the rule is `overflow-wrap: anywhere`. Cosmetic.
+- **A club finance row on a phone gives the description a narrow column** (the "Details" and "Void" buttons take most of the width), so a title wraps over four or five lines. Not cut off.
+- **`.claim-actions button{flex:1}` in `features/finance/finance.css` has the pattern that made two other buttons overflow** (`flex: 1` with the 44 px minimum width). No screen the suite opens shows it (the claims tab with actions is not in the pictures), so it is unchecked; change it to `flex: 1 1 auto` if a label sticks out there.
+- **On the sign-in card the eyebrow "UNC CHAPEL HILL MEMBER PORTAL" sits on the card's top border** (in the old and the new pictures).
+- **The baseline pictures show the administrator's own address** (the bootstrap account of the test project) in the Members and Admin screens. It was already in the old pictures; blur it if the repository is shown outside the club.
+- **Not covered by any browser run:** other browsers than Chromium, real phones (only a 390 px viewport), the CDN, the Google sign-in flow, production data volumes.
+
