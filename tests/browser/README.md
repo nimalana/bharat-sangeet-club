@@ -8,7 +8,7 @@ It is **not** part of `npm test`. It talks to the real **test** Supabase project
 signs in as the synthetic e2e accounts, creates and deletes rows there, runs `next build` and `next start`, and takes a few minutes.
 
 ```
-npm run test:browser            # the whole suite: 39 tests, plus 6 skipped known-problem tests (see the end); about 3 minutes
+npm run test:browser            # the whole suite: 56 tests, plus 4 skipped known-problem tests (see the end); about 3 minutes
 npm run test:browser:update     # same, and writes the screenshot baseline to tests/browser/__screenshots__
 npm run test:browser:compare    # pixel-diff ratio of the last run's screenshots against the baseline (never fails by itself)
 npm run test:browser:timings    # real load numbers, 5 runs per role and screen, then prints the tables (about 25 minutes)
@@ -47,6 +47,8 @@ supabase-js keeps its session in `localStorage` under `sb-<ref>-auth-token` (`pe
 to the browser context that writes the session obtained in step 2 under that key before any page script runs. The portal then starts
 exactly as it does for a returning user: it reads the stored session, asks `get_portal_bootstrap`, and renders. The app has no test hook
 and nothing under `app/`, `components/` or `lib/` was changed for the suite.
+
+Since Phase 3.2 (P3-06) a member with no phone, class year or voice/instrument is asked to "Complete your profile" once, over the home page, until the browser remembers an answer (`localStorage` `bharat-sangeet-profile-step:<user id>`). The e2e accounts have none of those details, so `prepareContext` starts every context with the answer "skipped" already given; `test.use({ profileStep: "due" })` gives a first visit (used by `member.spec.mjs`).
 
 A session stays valid after a deactivation (the database, not the token, refuses a deactivated member); the deactivated tests rely on that.
 
