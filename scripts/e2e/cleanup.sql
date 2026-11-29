@@ -10,34 +10,6 @@ declare
   ids uuid[] := array(select id from auth.users where email like 'e2e-%@example.com');
   n bigint;
 begin
-  -- Finance: nothing is hard-deleted by the app, so the harness's rows are removed here. The audit trigger writes a
-  -- new audit row for every delete; those and the originals are removed at the end by entity id.
-  create temp table c_exp on commit drop as
-    select id from public.finance_expenses where description like '%[e2e]%' or created_by = any(ids) or paid_by_member_id = any(ids);
-  create temp table c_reim on commit drop as
-    select id from public.personal_reimbursements where member_id = any(ids) or expense_id in (select id from c_exp);
-  create temp table c_claim on commit drop as
-    select id from public.funding_claims where title like '%[e2e]%' or created_by = any(ids);
-  create temp table c_pay on commit drop as
-    select id from public.finance_payments
-    where description like '%[e2e]%' or created_by = any(ids) or expense_id in (select id from c_exp)
-       or reimbursement_id in (select id from c_reim) or funding_claim_id in (select id from c_claim);
-  create temp table c_doc on commit drop as
-    select id from public.finance_documents where title like '%[e2e]%' or uploaded_by = any(ids);
-
-  delete from public.finance_payments where id in (select id from c_pay);
-  delete from public.funding_claims where id in (select id from c_claim);        -- cascades claim expenses and claim documents
-  delete from public.personal_reimbursements where id in (select id from c_reim); -- cascades reimbursement documents
-  delete from public.finance_expenses where id in (select id from c_exp);        -- cascades expense documents
-  delete from public.finance_documents where id in (select id from c_doc);
-  delete from public.finance_audit_log
-  where actor_id = any(ids)
-     or (entity_type = 'finance_payments' and entity_id in (select id from c_pay))
-     or (entity_type = 'funding_claims' and entity_id in (select id from c_claim))
-     or (entity_type = 'personal_reimbursements' and entity_id in (select id from c_reim))
-     or (entity_type = 'finance_expenses' and entity_id in (select id from c_exp))
-     or (entity_type = 'finance_documents' and entity_id in (select id from c_doc));
-
   -- Attendance
   delete from public.attendance_sessions where title like '%[e2e]%' or created_by = any(ids); -- cascades records, excuses, participants, remediations
   delete from public.attendance_remediations where member_id = any(ids);

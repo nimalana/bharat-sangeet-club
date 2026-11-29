@@ -1,5 +1,7 @@
 # Browser timings (R1, real browser against the test Supabase project)
 
+> **29 Nov 2026: finance and reimbursements removed.** The club decided not to run finances or reimbursements in the portal. The finance screens, `lib/api/finance.ts`, their tests and (through `supabase/migrations/20261129000000_remove_finance.sql`) every finance table, function and storage policy are gone. The Finances screen in these measurements no longer exists. What this page says about finance is kept as history and needs no further work.
+
 First real-browser check of Phases 1 and 2. Everything here was measured by `npm run test:browser:timings` (`tests/browser/specs/timings.spec.mjs`) and
 turned into tables by `tests/browser/tools/timings-report.mjs`. The raw numbers are in `tests/browser/.out/timings*.json` (git-ignored).
 

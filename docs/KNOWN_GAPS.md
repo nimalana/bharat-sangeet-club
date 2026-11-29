@@ -2,31 +2,11 @@
 
 Things the portal does today that are weaker than they should be, that were looked at on purpose and not changed yet. Each entry says what is open, what it allows, why it was left, and where it is scheduled. Nothing here is a surprise to the code: where a test pins the current behaviour it is named.
 
-Last reviewed 28 Nov 2026 on branch `phase-4-finance`. Findings marked "verified" were reproduced on the local replay (`scripts/db-replay.sh`, plain PostgreSQL 16 with the Supabase shims, not hosted Supabase).
+Last reviewed 28 Nov 2026; updated 29 Nov 2026 when the finance and reimbursement feature was removed (`20261129000000_remove_finance.sql`), which also removed the gaps that were about it (one executive moving money alone, the finance functions' wording for a pending account, the finance screen's phone layout). Findings marked "verified" were reproduced on the local replay (`scripts/db-replay.sh`, plain PostgreSQL 16 with the Supabase shims, not hosted Supabase).
 
-The gap that stood here before (finance documents and their links written straight to the tables, plan item P0-05 and P1-05) is closed: `register_finance_document` registers a document and `20261128029000_finance_documents_revoke_direct_writes.sql` takes the direct writes away. See `docs/RELEASE_ORDER.md` for the order in which they reach the database.
+## 1. (Closed) One executive could do every step of some money movements alone
 
-## 1. One executive can do every step of some money movements alone
-
-Scheduled: not scheduled. The plan names self-review and self-payment of a reimbursement only (decision D4, closed in `20261128028000_finance_self_payment_block.sql`); the rest was looked at while closing that and left as it is. It needs a decision about how many executives the club has and whether a second signature is wanted.
-
-### What is open
-
-Verified on the local replay, as one executive with no second person:
-
-| Step | Result |
-|---|---|
-| Void the payment of their own reimbursement (`void_finance_payment`) | allowed: the request goes back to approved and the outflow leaves the ledger. Another executive has to pay it again, but the cash that really left the account is no longer shown as spent in between. |
-| Void their own request (`void_finance_expense`) | allowed (the screen hides the button for an own request, the function does not refuse it) |
-| Record a club purchase (`record_club_expense`) | allowed, and it is settled at once: there is no approval step and no second person |
-| Record income (`record_finance_income`) | allowed |
-| Build a funding claim, mark it approved and record the funder's payments (`create_funding_claim`, `set_funding_claim_status`, `record_funding_claim_payment`) | allowed for one executive from start to end; the payment is an inflow with no document behind it |
-
-Every one of them is audited (`finance_audit_log` names the actor), so it is visible afterwards, but nothing stops it.
-
-### Why it is left alone
-
-Which of these steps should need a second person is a decision for the club, and the plan has not made it. Self-payment was chosen because it is the one where the person who gains is the person who acts.
+Gone with the finance feature (`20261129000000_remove_finance.sql`): there are no money movements in the portal any more. The number is kept so that references to the later sections stay right.
 
 ## 2. The membership gate: what it does not do (P0-01, Phase 4.1)
 
@@ -37,7 +17,6 @@ Added with `20261128010000_membership_gate_schema.sql` and `20261128010100_membe
 - **Nobody is told.** An executive learns of a sign-up from the count in the menu only (no email); the person learns of an approval by pressing Check again or signing in again. A declined person is not told why: the reason is for executives and is never in any answer a pending or rejected account can read.
 - **The queue shows the 50 most recently declined.** An older declined sign-up stays rejected and cannot be approved from the screen (the function still takes it: `review_pending_member(id, true)`), and the person cannot sign up again with the same Google account. An administrator can delete the account so that they start over.
 - **The sign-in form no longer asks for a name (Phase 3, P3-06).** After the first sign-in an approved member sees a "Complete your profile" step once (name, phone, class year, specialty; "Skip for now"). There is no column that says the step was done, so "not completed" means no phone, class year or specialty plus a per-browser flag for "skipped" (without storage the step is offered at every visit to the overview). A `profiles.profile_completed_at` column, returned by `get_portal_bootstrap`, would make it exact: a decision for the owner.
-- **The finance functions say "Your access to the portal has been deactivated" to a pending or rejected caller.** They had their own explicit `is_active_member` check before this change. Every table write and every other function says the right thing ("waiting for approval", "not approved"). Cosmetic: the account is refused either way.
 - **Approve has no confirmation.** It is one click and an executive can undo a mistake only by deactivating the account (an administrator). Declining is the one that asks (for a reason) and is undone by Approve.
 
 ## 3. What the security headers do not cover (P3-02, Phase 4.4)
@@ -62,21 +41,17 @@ The independent review of Phase 4 found three defects that were fixed (`20261128
 
 - **`resources.metadata` (jsonb) has no size limit.** Any manager can store a very large object in it. The portal never selects the column (`RESOURCE_FIELDS` in `lib/api/resources.ts` is "every column but `metadata`"), so nobody downloads it; the cost is table bloat only. Not fixed: a limit needs a decision on what the column is for (nothing writes it today except the legacy copy).
 - **The audit trail leaves some changes out, by design.** Archiving and unarchiving a resource or a group, and publishing an announcement, are not logged as separate actions; rows created by an import (`import_id` set) are not logged one by one, only the import. `content_audit_log` is a trail of who changed what, not a complete history of every status flip. The list of what is logged is the trigger list of `20261128030500_content_audit_log.sql` and `supabase/tests/77_content_audit_log.test.sql`.
-- **A pending or declined account that calls a finance function is told "Your access to the portal has been deactivated".** Wrong wording, harmless: the call is refused. It is the same gap as in section 2 above (the finance functions test `is_active_member` themselves); every other function and table says "waiting for approval".
 - **The actor guard (`20261128030200`) does not fire for a write made by another trigger or a foreign-key action (`pg_trigger_depth() > 1`).** It is reachable only with arbitrary SQL, which neither PostgREST nor Storage lets a signed-in person run; the definer functions that write who-columns set them from `auth.uid()` themselves.
-- **An amount of `Infinity` is refused by the column, with the database's own words.** `numeric(12,2)` answers 22003 "numeric field overflow" before a row exists, so nothing is stored; the sentence for zero and negative amounts ("amount must be greater than zero") is only used for NaN, zero, negative and a sum that rounds to 0.00. Nobody can type Infinity in a number box.
 - **`recordings.duration_seconds` is an unbounded `numeric`** and accepts NaN or Infinity; the recording screens only display it. It is not money and is listed as an exception in `supabase/tests/78_nan_amounts.test.sql`.
-- **The folder rules of `20261128032200` do not apply to executives,** and the new triggers do not clean rows that exist already (a row planted before them stays until somebody deletes it: the query is in `RELEASE_ORDER.md`, "Manual steps", item 5). An executive can already read, overwrite and delete every library, archive and finance file, so a row of theirs adds nothing.
+- **The folder rules of `20261128032200` do not apply to executives,** and the new triggers do not clean rows that exist already (a row planted before them stays until somebody deletes it: the query is in `RELEASE_ORDER.md`, "Manual steps", item 5). An executive can already read, overwrite and delete every library and archive file, so a row of theirs adds nothing.
 
 ## 5. What the real-browser run of Phase 3 left open (29 Nov 2026)
 
-`tests/browser` was run on a production build in real Chromium against the real test project: 56 tests pass, 4 known-problem tests are skipped (`findings.spec`). It found and fixed three things (the sideways scroll of a group page on a phone, and two phone buttons whose label stuck out: Deactivate/Reactivate in Admin and Withdraw on a member's requests; each has a check in the suite). These were seen and left, none of them a failure:
+`tests/browser` was run on a production build in real Chromium against the real test project: 56 tests pass, 4 known-problem tests are skipped (`findings.spec`). It found and fixed three things (the sideways scroll of a group page on a phone, and two phone buttons whose label stuck out: Deactivate/Reactivate in Admin and Withdraw on a member's (since removed) reimbursement requests; each has a check in the suite). These were seen and left, none of them a failure:
 
 - **The colour contrast of the grey 12 px text** (attendance and a few captions) is below 4.5:1 on the paper background. The browser suite does not run axe; only the component tests do, and jsdom cannot compute colours. A design decision: darken the grey, or accept it.
 - **On a phone the selected tab of a group's page can be outside the visible part of the tab strip** (the strip scrolls and the selected tab is not scrolled into view: `features/groups/components/group-tabs.tsx`). Example: with Requests selected only "Announcements ... Record" show.
 - **At desktop width an email address can wrap in the middle of a word** in the Members cards and the Admin table (for example `e2e-admin@example.co` / `m`), because the text is now 12 px and the columns are narrow and the rule is `overflow-wrap: anywhere`. Cosmetic.
-- **A club finance row on a phone gives the description a narrow column** (the "Details" and "Void" buttons take most of the width), so a title wraps over four or five lines. Not cut off.
-- **`.claim-actions button{flex:1}` in `features/finance/finance.css` has the pattern that made two other buttons overflow** (`flex: 1` with the 44 px minimum width). No screen the suite opens shows it (the claims tab with actions is not in the pictures), so it is unchecked; change it to `flex: 1 1 auto` if a label sticks out there.
 - **On the sign-in card the eyebrow "UNC CHAPEL HILL MEMBER PORTAL" sits on the card's top border** (in the old and the new pictures).
 - **The baseline pictures show the administrator's own address** (the bootstrap account of the test project) in the Members and Admin screens. It was already in the old pictures; blur it if the repository is shown outside the club.
 - **Not covered by any browser run:** other browsers than Chromium, real phones (only a 390 px viewport), the CDN, the Google sign-in flow, production data volumes.

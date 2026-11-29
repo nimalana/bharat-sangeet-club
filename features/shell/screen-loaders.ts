@@ -9,7 +9,6 @@ export const screenLoaders = {
   attendance: () => import("../attendance/components/attendance-page"),
   members: () => import("../members/components/members-page"),
   calendar: () => import("../calendar/components/calendar-page"),
-  finance: () => import("../finance/components/finance-page"),
   resources: () => import("../resources/components/resource-library"),
   recordings: () => import("../recordings/components/recording-workspace"),
   clubArchive: () => import("../recordings/components/club-archive-manager"),

@@ -34,7 +34,7 @@ export function isAdmin(role: ClubRole): boolean {
 }
 
 /**
- * Club-wide screens that members see in a reduced form (finances, attendance, calendar and recording management).
+ * Club-wide screens that members see in a reduced form (attendance, calendar and recording management).
  * The same rule as isExecutive under the name the permission table uses for it.
  * @alias
  */

@@ -23,11 +23,6 @@ insert into m77t_expected values
   ('attendance_records', 'note', 1000), ('attendance_remediations', 'assignment', 1000), ('attendance_remediations', 'note', 1000),
   ('attendance_sessions', 'title', 200), ('attendance_sessions', 'cancel_reason', 1000),
   ('events', 'title', 200), ('events', 'description', 2000), ('events', 'location', 200),
-  ('finance_documents', 'storage_path', 1024), ('finance_documents', 'mime_type', 255),
-  ('finance_expenses', 'vendor', 200), ('finance_expenses', 'event_name', 200), ('finance_expenses', 'event_schedule', 2000), ('finance_expenses', 'notes', 2000), ('finance_expenses', 'void_reason', 1000),
-  ('finance_payments', 'category', 80), ('finance_payments', 'account_name', 120), ('finance_payments', 'counterparty', 200), ('finance_payments', 'void_reason', 1000),
-  ('funding_claims', 'funder_name', 200), ('funding_claims', 'award_reference', 120), ('funding_claims', 'heellife_reference', 120), ('funding_claims', 'notes', 2000), ('funding_claims', 'void_reason', 1000),
-  ('personal_reimbursements', 'member_note', 2000), ('personal_reimbursements', 'review_note', 2000), ('personal_reimbursements', 'void_reason', 1000),
   ('profiles', 'full_name', 200), ('profiles', 'phone', 40), ('profiles', 'class_year', 40), ('profiles', 'specialty', 200),
   ('recording_notes', 'title', 200), ('recording_notes', 'body', 20000), ('recording_notes', 'storage_path', 1024), ('recording_notes', 'mime_type', 255),
   ('recordings', 'title', 200), ('recordings', 'description', 2000), ('recordings', 'storage_path', 1024), ('recordings', 'mime_type', 255),
@@ -91,7 +86,7 @@ begin
     execute 'drop table pg_temp.m77t_copy';
     n := n + 1;
   end loop;
-  assert n = 56, format('%s constraints exercised', n);
+  assert n = 37, format('%s constraints exercised', n);  -- 56 before the finance tables were removed
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------
@@ -165,15 +160,6 @@ begin
   assert m is null, 'a 1000-character note on a mark is accepted: ' || coalesce(m, '');
   m := test.error_as(v_exec, format('select public.create_attendance_session(''subgroup'', %s, repeat(''t'', 201), now())', v_g));
   assert m like '%attendance_sessions_title_max_length%', 'a 201-character meeting title is refused: ' || coalesce(m, 'no error');
-
-  m := test.error_as(v_exec, 'select public.record_club_expense(''F77t snacks'', repeat(''v'', 201), 12, date ''2026-11-02'', ''Food'', ''Club bank account'', ''4242'')');
-  assert m like '%finance_expenses_vendor_max_length%', 'a 201-character vendor is refused: ' || coalesce(m, 'no error');
-  m := test.error_as(v_exec, 'select public.record_club_expense(''F77t snacks'', repeat(''v'', 200), 12, date ''2026-11-02'', ''Food'', repeat(''a'', 121), ''4242'')');
-  assert m like '%finance_payments_account_name_max_length%', 'a 121-character account name is refused: ' || coalesce(m, 'no error');
-  m := test.error_as(v_mem, 'select public.submit_member_reimbursement(''F77t request'', ''Shop'', 10, date ''2026-11-04'', ''Supplies'', ''1111'', repeat(''n'', 2001))');
-  assert m like '%max_length%', 'a 2001-character note for the treasurer is refused: ' || coalesce(m, 'no error');
-  m := test.error_as(v_mem, 'select public.submit_member_reimbursement(''F77t request'', ''Shop'', 10, date ''2026-11-04'', ''Supplies'', ''1111'', repeat(''n'', 2000))');
-  assert m is null, 'a 2000-character note for the treasurer is accepted: ' || coalesce(m, '');
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------

@@ -19,10 +19,8 @@
 --   20,000 attendance records (and as many participant rows) over four terms,
 --                 one of them older than the 18-month window of the workspace
 --                 call, plus excuses, remediations and eligibility rows
---   finance: 1,500 payments (the ledger), 1,200 expenses, 300 reimbursements,
---                 30 funding claims, 800 documents, 150 legacy transactions
 --   300 events, 400 announcements, 300 archive items, 2,000 admin audit rows,
---                 3,000 finance audit rows, ~9,000 storage.objects rows
+--                 ~8,000 storage.objects rows
 --
 -- Deterministic: no random(), no now(). Every value derives from the row
 -- number through a hash, and every date from the anchor below, so two runs
@@ -374,122 +372,6 @@ select tk, pg_temp.member(i), (array['under_review','restricted','reinstated'])[
 from unnest(array['2025-spring','2025-fall','2026-spring','2026-fall']) tk, generate_series(16, 499) i
 where pg_temp.h(tk || ':e' || i, 100) < 8;
 
--- ---------------------------------------------------------------------------
--- Finance
--- ---------------------------------------------------------------------------
-insert into public.finance_expenses (id, description, vendor, amount, purchase_date, category, paid_by, paid_by_member_id, payment_card_last4,
-  subgroup_id, status, notes, created_by, approved_by, approved_at, void_reason, created_at, updated_at, voided_by, voided_at)
-overriding system value
-select e.i, 'Expense ' || e.i || ' for ' || e.category, (array['Amazon','Costco','Guitar Center','Staples','Local caterer','Print shop'])[1 + e.i % 6],
-       (5 + pg_temp.h('amt' || e.i, 80000) / 100.0)::numeric(12,2), (pg_temp.anchor() - e.age * interval '1 day')::date, e.category,
-       case when e.i % 4 = 0 then 'member' else 'club' end,
-       case when e.i % 4 = 0 then pg_temp.member(pg_temp.ordinary('payer' || e.i)) end,
-       case when e.i % 4 <> 0 then lpad((1000 + e.i % 9000)::text, 4, '0') end,
-       case when e.i % 5 in (1, 2) then 1 + pg_temp.h('xsg' || e.i, 12) end,
-       e.status, '', pg_temp.member(4 + e.i % 12),
-       case when e.status in ('approved', 'settled') then pg_temp.member(4 + e.i % 12) end,
-       case when e.status in ('approved', 'settled') then pg_temp.anchor() - (e.age - 1) * interval '1 day' end,
-       case when e.status = 'voided' then 'Entered twice' end,
-       pg_temp.anchor() - e.age * interval '1 day', pg_temp.anchor() - e.age * interval '1 day',
-       case when e.status = 'voided' then pg_temp.member(4) end, case when e.status = 'voided' then pg_temp.anchor() - (e.age - 2) * interval '1 day' end
-from (
-  select i, 3 + pg_temp.h('age' || i, 700) as age,
-         (array['Instruments','Food','Venue','Printing','Travel','Equipment','Supplies','Fees'])[1 + i % 8] as category,
-         case when i % 100 < 5 then 'draft' when i % 100 < 15 then 'submitted' when i % 100 < 60 then 'approved'
-              when i % 100 < 65 then 'rejected' when i % 100 < 95 then 'settled' else 'voided' end as status
-  from generate_series(1, 1200) i
-) e;
-
-insert into public.personal_reimbursements (id, expense_id, member_id, requested_amount, approved_amount, status, member_note, review_note,
-  reviewed_by, reviewed_at, paid_at, created_at, updated_at, void_reason, voided_by, voided_at)
-overriding system value
-select row_number() over (order by x.id), x.id, x.paid_by_member_id, x.amount,
-       case when st in ('approved', 'paid') then x.amount end, st, 'Receipt attached', '',
-       case when st in ('approved', 'paid', 'rejected') then pg_temp.member(4 + x.id % 12) end,
-       case when st in ('approved', 'paid', 'rejected') then x.created_at + interval '2 days' end,
-       case when st = 'paid' then x.created_at + interval '5 days' end,
-       x.created_at, x.created_at + interval '1 day',
-       case when st = 'voided' then 'Duplicate request' end, case when st = 'voided' then pg_temp.member(4) end,
-       case when st = 'voided' then x.created_at + interval '3 days' end
-from (
-  select e.*, (array['submitted','submitted','changes_requested','approved','approved','rejected','paid','paid','paid','paid','paid','paid','paid','paid','voided','paid'])[1 + pg_temp.h('rst' || e.id, 16)] as st
-  from public.finance_expenses e where e.paid_by = 'member'
-) x;
-
-create temp table seed_club_expenses as
-select row_number() over (order by id) rn, id, amount from public.finance_expenses where paid_by = 'club' and status in ('approved', 'settled');
-create temp table seed_reimbursements as
-select row_number() over (order by id) rn, id, coalesce(approved_amount, requested_amount) as amount from public.personal_reimbursements where status in ('approved', 'paid');
-
-insert into public.finance_payments (id, direction, purpose, amount, description, category, account_name, counterparty, payment_date, cleared_date, status,
-  expense_id, reimbursement_id, funding_claim_id, transfer_group_id, created_by, voided_by, voided_at, void_reason, created_at, updated_at)
-overriding system value
-select p.i, p.direction, p.purpose, p.amount, p.purpose || ' ' || p.i, (array['Dues','Donations','Event','Instruments','Supplies','General'])[1 + p.i % 6],
-       'Club bank account', (array['Student Senate','Alumni fund','Local sponsor','Members'])[1 + p.i % 4], p.day, case when p.status = 'cleared' then p.day + 2 end,
-       p.status, p.expense_id, p.reimbursement_id, null, null, pg_temp.member(4 + p.i % 12),
-       case when p.status = 'voided' then pg_temp.member(4) end, case when p.status = 'voided' then p.day + interval '3 days' end,
-       case when p.status = 'voided' then 'Posted in error' end, p.day + interval '1 day', p.day + interval '1 day'
-from (
-  select i,
-    case when i <= 500 or i > 1450 then 'inflow' else 'outflow' end as direction,
-    case when i <= 500 then 'income' when i <= 1100 then 'direct_expense' when i <= 1300 then 'member_reimbursement'
-         when i <= 1400 then 'fee' when i <= 1450 then 'refund' else 'adjustment' end as purpose,
-    case when i between 501 and 1100 then (select amount from seed_club_expenses where rn = 1 + (i - 501) % (select count(*) from seed_club_expenses))
-         when i between 1101 and 1300 then (select amount from seed_reimbursements where rn = 1 + (i - 1101) % (select count(*) from seed_reimbursements))
-         else (5 + pg_temp.h('pay' || i, 50000) / 100.0)::numeric(12,2) end as amount,
-    case when i between 501 and 1100 then (select id from seed_club_expenses where rn = 1 + (i - 501) % (select count(*) from seed_club_expenses)) end as expense_id,
-    case when i between 1101 and 1300 then (select id from seed_reimbursements where rn = 1 + (i - 1101) % (select count(*) from seed_reimbursements)) end as reimbursement_id,
-    (pg_temp.anchor() - (1 + pg_temp.h('pday' || i, 700)) * interval '1 day')::date as day,
-    case when i % 100 < 40 then 'posted' when i % 100 < 90 then 'cleared' when i % 100 < 95 then 'pending' else 'voided' end as status
-  from generate_series(1, 1500) i
-) p;
-
-insert into public.funding_claims (id, title, funder_name, award_reference, requested_amount, approved_amount, received_amount, submission_deadline, status,
-  notes, submitted_at, reviewed_at, created_by, updated_by, created_at, updated_at, void_reason, voided_by, voided_at)
-overriding system value
-select c.i, 'Funding claim ' || c.i, 'GPSG Senate', 'AW-' || c.i, c.req,
-       case when c.status in ('approved', 'partially_paid', 'paid') then c.req end,
-       case when c.status = 'paid' then c.req when c.status = 'partially_paid' then round(c.req / 2, 2) else 0 end,
-       (pg_temp.anchor() - (c.i * 20) * interval '1 day')::date, c.status, '',
-       case when c.status not in ('draft', 'incomplete', 'ready') then pg_temp.anchor() - (c.i * 20 - 5) * interval '1 day' end,
-       case when c.status in ('approved', 'partially_paid', 'paid', 'denied') then pg_temp.anchor() - (c.i * 20 - 10) * interval '1 day' end,
-       pg_temp.member(4), pg_temp.member(4), pg_temp.anchor() - (c.i * 20 + 5) * interval '1 day', pg_temp.anchor() - (c.i * 20) * interval '1 day',
-       case when c.status = 'voided' then 'Cancelled' end, case when c.status = 'voided' then pg_temp.member(4) end,
-       case when c.status = 'voided' then pg_temp.anchor() - (c.i * 20 - 1) * interval '1 day' end
-from (
-  select i, (500 + pg_temp.h('creq' || i, 450000) / 100.0)::numeric(12,2) as req,
-         (array['draft','incomplete','ready','submitted','changes_requested','approved','partially_paid','paid','denied','voided'])[1 + i % 10] as status
-  from generate_series(1, 30) i
-) c;
-
-insert into public.funding_claim_expenses (claim_id, expense_id, claimed_amount, created_at)
-select 1 + (e.rn - 1) / 5, e.id, e.amount, pg_temp.anchor() - interval '10 days'
-from seed_club_expenses e where e.rn <= 150;
-
-insert into public.finance_documents (id, document_type, title, storage_path, mime_type, file_size_bytes, payment_card_last4, uploaded_by, created_at)
-overriding system value
-select i, (array['receipt','invoice','bank_statement','card_statement','event_support','funding_approval','heellife_submission','proof_of_payment','other'])[1 + i % 9],
-       'Document ' || i, 'finance/' || pg_temp.member(4 + i % 12) || '/doc-' || i || '.pdf', 'application/pdf',
-       10000 + pg_temp.h('dsz' || i, 2000000), null, pg_temp.member(4 + i % 12), pg_temp.anchor() - (1 + pg_temp.h('dd' || i, 700)) * interval '1 day'
-from generate_series(1, 800) i;
-insert into public.finance_expense_documents (expense_id, document_id) select i, i from generate_series(1, 700) i;
-insert into public.finance_reimbursement_documents (reimbursement_id, document_id)
-select i - 700, i from generate_series(701, 800) i where i - 700 <= (select count(*) from public.personal_reimbursements);
-insert into public.finance_claim_documents (claim_id, document_id) select i, i from generate_series(1, 30) i;
-
-insert into public.transactions (id, description, amount, category, transaction_date, created_by, created_at)
-overriding system value
-select i, 'Legacy transaction ' || i, case when i % 3 = 0 then -1 else 1 end * (10 + pg_temp.h('tx' || i, 50000) / 100.0)::numeric(12,2),
-       (array['Dues','Supplies','Events'])[1 + i % 3], (pg_temp.anchor() - (700 + i) * interval '1 day')::date, pg_temp.member(4), pg_temp.anchor() - (700 + i) * interval '1 day'
-from generate_series(1, 150) i;
-
-insert into public.finance_audit_log (entity_type, entity_id, action, actor_id, before_data, after_data, created_at)
-select (array['finance_expenses','finance_payments','personal_reimbursements','funding_claims'])[1 + i % 4], 1 + i % 1200,
-       (array['insert','update','update'])[1 + i % 3], pg_temp.member(4 + i % 12),
-       case when i % 3 > 0 then jsonb_build_object('status', 'draft') end, jsonb_build_object('status', 'approved', 'n', i),
-       pg_temp.anchor() - (3000 - i) * interval '5 hours'
-from generate_series(1, 3000) i;
-
 insert into public.admin_audit_log (action, actor_id, actor_email, target_id, target_email, details, created_at)
 select (array['role_changed','member_updated','member_deactivated','member_reactivated'])[1 + i % 4], pg_temp.member(1 + i % 3), 'member' || (1 + i % 3) || '@seed.invalid',
        pg_temp.member(16 + i % 484), 'member' || (16 + i % 484) || '@seed.invalid', jsonb_build_object('n', i), pg_temp.anchor() - (2000 - i) * interval '7 hours'
@@ -506,8 +388,6 @@ union all
 select 'club-archive', storage_path, uploaded_by, uploaded_by::text, created_at from public.archive_items
 union all
 select 'recording-notations', storage_path, uploaded_by, uploaded_by::text, created_at from public.recording_notes where storage_path is not null
-union all
-select 'finance-private', storage_path, uploaded_by, uploaded_by::text, created_at from public.finance_documents
 union all
 select 'attendance-excuses', proof_path, member_id, member_id::text, submitted_at from public.attendance_excuses where proof_path is not null;
 
@@ -537,9 +417,8 @@ begin
          (select count(*) from public.recordings) as recordings,
          (select count(*) from public.resources) as resources,
          (select count(*) from public.resources where node_kind = 'folder') as folders,
-         (select count(*) from public.attendance_records) as records,
-         (select count(*) from public.finance_payments) as payments into got;
-  if got.members <> 501 or got.recordings <> 5000 or got.resources <> 2000 or got.records <> 20000 or got.payments <> 1500 or got.folders <> 312 then
+         (select count(*) from public.attendance_records) as records into got;
+  if got.members <> 501 or got.recordings <> 5000 or got.resources <> 2000 or got.records <> 20000 or got.folders <> 312 then
     raise exception 'seed-load.sql: unexpected counts %', got;
   end if;
   -- Everything has a home: no orphan uploader, no resource outside its parent's scope.
@@ -552,5 +431,4 @@ end $$;
 analyze;
 \set QUIET off
 select 'seeded' as result, (select count(*) from public.profiles) as members, (select count(*) from public.recordings) as recordings,
-       (select count(*) from public.resources) as resources, (select count(*) from public.attendance_records) as attendance_records,
-       (select count(*) from public.finance_payments) as ledger_rows;
+       (select count(*) from public.resources) as resources, (select count(*) from public.attendance_records) as attendance_records;

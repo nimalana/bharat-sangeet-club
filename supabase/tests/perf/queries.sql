@@ -48,20 +48,6 @@ insert into perf.queries (label, actors, sql) values
 ('att: participants visible (RLS)', 'member,executive', $q$select count(*) from public.attendance_session_participants$q$),
 ('att: paged sessions (20, by starts_at)', 'member,executive', $q$select * from public.attendance_sessions order by starts_at desc, id desc limit 20$q$),
 
--- ---- Finance (app/finance.tsx) ------------------------------------------------------------
-('fin: get_finance_summary()', 'member,executive,admin', $q$select public.get_finance_summary()$q$),
-('fin: expenses (500)', 'member,executive', $q$select * from public.finance_expenses order by purchase_date desc, id desc limit 500$q$),
-('fin: reimbursements (500)', 'member,executive', $q$select * from public.personal_reimbursements order by created_at desc limit 500$q$),
-('fin: ledger payments (500)', 'member,executive', $q$select * from public.finance_payments order by payment_date desc, id desc limit 500$q$),
-('fin: ledger count', 'member,executive', $q$select count(*) from public.finance_payments$q$),
-('fin: documents (2000)', 'member,executive', $q$select id,document_type,title,storage_path,uploaded_by from public.finance_documents order by created_at desc limit 2000$q$),
-('fin: expense-document links (2000)', 'member,executive', $q$select expense_id,document_id from public.finance_expense_documents limit 2000$q$),
-('fin: reimbursement-document links (2000)', 'member,executive', $q$select reimbursement_id,document_id from public.finance_reimbursement_documents limit 2000$q$),
-('fin: funding claims (500)', 'executive', $q$select * from public.funding_claims order by created_at desc limit 500$q$),
-('fin: claim expenses (2000)', 'executive', $q$select claim_id,expense_id,claimed_amount from public.funding_claim_expenses limit 2000$q$),
-('fin: claim documents (2000)', 'executive', $q$select claim_id,document_id from public.finance_claim_documents limit 2000$q$),
-('fin: people picker (2000)', 'executive', $q$select id,full_name,email from public.profiles order by full_name limit 2000$q$),
-
 -- ---- People, groups, admin (app/page.tsx, components/subgroups) -------------------------------
 ('people: directory, active, by name (2000)', 'member,executive', $q$select id,full_name,email,role,phone,class_year,specialty,joined_at from public.profiles where status = 'active' order by full_name limit 2000$q$),
 ('people: admin list incl. status (2000)', 'admin', $q$select id,full_name,email,role,status,phone,class_year,specialty,joined_at from public.profiles order by full_name limit 2000$q$),
@@ -88,7 +74,6 @@ insert into perf.queries (label, actors, sql) values
 ('storage: resource file, 1 object', 'member,manager,executive', $q$select name from storage.objects where bucket_id = 'club-resources' and name = '{res_path}'$q$),
 ('storage: archive file, 1 object', 'member,executive', $q$select name from storage.objects where bucket_id = 'club-archive' and name = '{arch_path}'$q$),
 ('storage: notation file, 1 object', 'member,executive', $q$select name from storage.objects where bucket_id = 'recording-notations' and name = '{note_path}'$q$),
-('storage: finance file, 1 object', 'member,executive', $q$select name from storage.objects where bucket_id = 'finance-private' and name = '{fin_path}'$q$),
 ('storage: excuse proof, 1 object', 'member,executive', $q$select name from storage.objects where bucket_id = 'attendance-excuses' and name = '{exc_path}'$q$),
 ('storage: 50 resource thumbnails (createSignedUrls)', 'member,manager,executive', $q$select name from storage.objects where bucket_id = 'club-resources' and name = any({res_paths50})$q$),
 ('storage: scan club-resources bucket (upper bound)', 'member,executive', $q$select count(*) from storage.objects where bucket_id = 'club-resources'$q$),

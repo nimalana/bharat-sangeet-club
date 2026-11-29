@@ -44,14 +44,14 @@ test("several paths need a row each", () => {
 
 test("removed file: nothing to tell the person", async () => {
   const { client, calls } = fakeClient({ removeAnswer: { data: [{ name: "p" }], error: null } });
-  assert.equal(await removeAndVerify(client, "finance-private", "u/p.pdf", { describeError }), null);
-  assert.deepEqual(calls.remove, [["finance-private", "u/p.pdf"]]);
+  assert.equal(await removeAndVerify(client, "club-resources", "u/p.pdf", { describeError }), null);
+  assert.deepEqual(calls.remove, [["club-resources", "u/p.pdf"]]);
   assert.deepEqual(calls.sign, [], "no extra request when the delete worked");
 });
 
-test("empty answer without confirmGone is reported as a failure (finance document, upload clean-up)", async () => {
+test("empty answer without confirmGone is reported as a failure (resource file, upload clean-up)", async () => {
   const { client, calls } = fakeClient({ removeAnswer: { data: [], error: null } });
-  assert.equal(await removeAndVerify(client, "finance-private", "u/p.pdf", { describeError }), FILE_NOT_DELETED);
+  assert.equal(await removeAndVerify(client, "club-resources", "u/p.pdf", { describeError }), FILE_NOT_DELETED);
   assert.deepEqual(calls.sign, [], "it must not guess from a signed URL when the person cannot read the file");
 });
 
@@ -83,19 +83,19 @@ test("a storage error is described, and a thrown network error does not escape",
   assert.equal(await removeAndVerify(thrown.client, "b", "p", { describeError }), "ERR:Failed to fetch");
 });
 
-// A finance document's record is deleted before its file. When the file then cannot be
+// When a row is deleted before its file and the file then cannot be
 // deleted, "try again" is wrong (the record is gone): the person must be told the file is
 // still stored, whether storage refused (empty list), answered with an error, or the call threw.
 const LEFT_BEHIND = "The document was removed, but its file is still stored.";
 
 test("failedMessage replaces the retry hint when storage answers with an error", async () => {
   const { client } = fakeClient({ removeAnswer: { data: null, error: { message: "Bucket not found" } } });
-  assert.equal(await removeAndVerify(client, "finance-private", "u/p.pdf", { describeError, failedMessage: LEFT_BEHIND }), LEFT_BEHIND);
+  assert.equal(await removeAndVerify(client, "club-resources", "u/p.pdf", { describeError, failedMessage: LEFT_BEHIND }), LEFT_BEHIND);
 });
 
 test("failedMessage replaces the retry hint when the call throws (no network)", async () => {
   const { client } = fakeClient({ removeThrows: true });
-  assert.equal(await removeAndVerify(client, "finance-private", "u/p.pdf", { describeError, failedMessage: LEFT_BEHIND }), LEFT_BEHIND);
+  assert.equal(await removeAndVerify(client, "club-resources", "u/p.pdf", { describeError, failedMessage: LEFT_BEHIND }), LEFT_BEHIND);
 });
 
 test("a refused delete, an error and a throw can all say the same thing", async () => {
@@ -105,10 +105,10 @@ test("a refused delete, an error and a throw can all say the same thing", async 
     fakeClient({ removeAnswer: { data: null, error: { message: "boom" } } }),
     fakeClient({ removeAnswer: { data: undefined, error: { message: "boom" } } }),
     fakeClient({ removeThrows: true }),
-  ]) assert.equal(await removeAndVerify(fake.client, "finance-private", "u/p.pdf", options), LEFT_BEHIND);
+  ]) assert.equal(await removeAndVerify(fake.client, "club-resources", "u/p.pdf", options), LEFT_BEHIND);
 });
 
 test("failedMessage says nothing when the file was deleted", async () => {
   const { client } = fakeClient({ removeAnswer: { data: [{ name: "u/p.pdf" }], error: null } });
-  assert.equal(await removeAndVerify(client, "finance-private", "u/p.pdf", { describeError, refusedMessage: LEFT_BEHIND, failedMessage: LEFT_BEHIND }), null, "no warning for a deleted file");
+  assert.equal(await removeAndVerify(client, "club-resources", "u/p.pdf", { describeError, refusedMessage: LEFT_BEHIND, failedMessage: LEFT_BEHIND }), null, "no warning for a deleted file");
 });

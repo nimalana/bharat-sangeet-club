@@ -12,7 +12,7 @@
 // the lib modules that import it (they must `import type` from here).
 //
 // Row shapes (Subgroup, ClubEvent, Profile ...) are tables narrowed with Pick to the columns the screens read, written once here.
-// A screen that needs fewer columns narrows one of these again (GroupOption, EventOption) instead of declaring its own copy, so a
+// A screen that needs fewer columns narrows one of these again (GroupOption) instead of declaring its own copy, so a
 // column that changes in a migration changes in one place and a caller is never asked for a column the screen does not read.
 //
 // Union types for the values the UI switches on (roles, statuses, scopes) are DERIVED from the enums below, so a
@@ -65,8 +65,6 @@ export type ClubArchiveItem = Pick<Tables<"archive_items">, "id" | "title" | "de
 export type ArchiveItem = ClubArchiveItem & { type: "recording"; signedUrl?: string };
 
 export type ClubEvent = Pick<Tables<"events">, "id" | "title" | "description" | "starts_at" | "location" | "created_at" | "subgroup_id">;
-/** An event as a choice or a label: what a picker and a related-event line show. */
-export type EventOption = Pick<ClubEvent, "id" | "title" | "starts_at">;
 
 export type Announcement = Pick<Tables<"announcements">, "id" | "title" | "body" | "is_pinned" | "published_at" | "subgroup_id">;
 

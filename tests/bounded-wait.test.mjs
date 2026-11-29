@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { REFRESH_WAIT_MS, waitAtMost } from "../lib/bounded-wait.ts";
 
-// frontend (round 3): the Mark paid confirmation and the finance dialogs stayed
+// frontend (round 3): confirmation dialogs stayed
 // busy until the list read finished, with no limit. waitAtMost is that limit.
 
 const never = () => new Promise(() => {});
