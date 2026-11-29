@@ -93,3 +93,30 @@ Direct writes that a test needs to make on a table the API no longer lets
 signed-in users write (to set up a row, or to exercise a trigger) are made as the
 table owner: call `test.logout()` first, or run the statement without
 `test.login(...)`.
+
+## Running the suites on a hosted test project
+
+All 43 suites were also run on the hosted test project `bharat-sangeet-test`, one at a time, through the dashboard's
+SQL editor (each as `begin;` + `helpers.sql` + the suite, which ends in its own `rollback;`). The differences the hosted
+database has, and what each run needed (none of them changes an assertion):
+
+- **`auth.users.id` has no default** on the hosted project. `test.make_user` and the four direct inserts in
+  `76_membership_gate` supply `id`, `instance_id`, `aud`, `role`, `created_at` and `updated_at`.
+- **`\ir` lines** (`72_grants_matrix`, `76_membership_gate`, `77_storage_bucket_limits`, `81_finance_register`) are psql
+  meta-commands; the editor cannot run them, so the migration text is pasted in their place.
+- **`76_membership_gate` has two `begin;`...`rollback;` blocks**: the helpers are created again after each `begin;`.
+- **Storage deletes**: the hosted `storage.protect_delete()` trigger refuses a SQL delete from `storage.objects` unless the
+  transaction sets `storage.allow_delete_query = 'true'` (the Storage API sets the same). Suites that delete objects
+  (`70_*`, `71_*`, `78_*`, `80_finance_documents`, `81_finance_register`, `76_membership_gate_every_object`) get that line.
+- **`72_grants_matrix`, default privileges**: the hosted project has default ACLs of its own for `supabase_admin` and for the
+  `storage`, `graphql` and `realtime` schemas that give new objects to `anon` and `authenticated`. They apply to objects
+  those roles create, not to what our migrations (run as `postgres`) create, so the check is limited to `public` and
+  `private` and skips `supabase_admin`.
+- **The editor asks about tables without row level security** for the scratch tables of the suites (`test.*`, temp tables
+  and `public.zz_*`); they live inside the rolled-back transaction. Answer "Run without RLS": enabling RLS would change
+  the test.
+- **Collation**: the replay cluster uses the C collation, hosted uses `en_US.UTF-8` (`'club'` sorts before `'G'`). Ordered
+  text in assertions says `collate "C"` so the result does not depend on it (found by `77_former_member_reads`).
+- **Global counts**: suites such as `76_membership_gate` (`count(*) from public.announcements = 1`) and `50_finance`,
+  `80_finance_summary`, `90_attendance_light` assume an otherwise empty project. Run `scripts/e2e/cleanup.*` first
+  (README there) and check `cleanup-check.sql`.
