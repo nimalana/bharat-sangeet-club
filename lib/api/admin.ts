@@ -84,10 +84,7 @@ export async function reactivateMember(memberId: string): Promise<void> {
   must(await client().rpc("admin_reactivate_member", { p_target_id: memberId }));
 }
 
-/**
- * Deletes an account for good: a deactivated member, or a sign-up that is waiting or was declined (so that the person can start over).
- * Administrators only; the database refuses when the account has finance or recording history, and never deletes the caller.
- */
+/** Deletes a deactivated account for good (the database refuses when it has finance or recording history). */
 export async function deleteMember(memberId: string): Promise<void> {
   must(await client().rpc("admin_delete_member", { p_target_id: memberId }));
 }
