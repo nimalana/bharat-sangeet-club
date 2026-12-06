@@ -8,6 +8,8 @@ import { useAsyncAction } from "../../../lib/hooks/use-async-action";
 import { useConfirm } from "../../../components/ui/confirm";
 import { useToast } from "../../../components/ui/toast";
 
+const NOT_REMOVED = "This date could not be removed. It may already have been removed, or you may not have permission.";
+
 export type CalendarPageState = ReturnType<typeof useCalendarPage>;
 
 /**
@@ -39,7 +41,12 @@ export function useCalendarPage({ onChanged }: { onChanged: () => void | Promise
         tone: "destructive",
       });
       if (!yes) return false;
-      const outcome = await run(async () => { const { error } = await deleteEvent(eventId); if (error) throw error; }, { fallback: "This date could not be removed. Try again.", success: "Calendar date removed" });
+      const outcome = await run(async () => {
+        const { data, error } = await deleteEvent(eventId);
+        if (error) throw error;
+        // A delete that matches no row returns no error: the date was already removed, or the person may not remove it.
+        if (!data?.length) throw new Error(NOT_REMOVED);
+      }, { fallback: NOT_REMOVED, success: "Calendar date removed" });
       if (outcome.ok) void onChanged();
       return outcome.ok;
     } finally {

@@ -139,7 +139,7 @@ describe("what a manager does from the detail", () => {
   });
 
   it("confirming removes the date once, closes the detail, clears ?event= and says so", async () => {
-    fake.from("events", "delete").reply(ok(null));
+    fake.from("events", "delete").reply(ok([{ id: 3 }]));
     fake.from("events", "select").reply(ok([]));
     await open("executive");
     fireEvent.click(dateButtons("Diwali concert")[0]);

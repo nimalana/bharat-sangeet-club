@@ -683,7 +683,8 @@ describe("deleting a recording that a group plays", () => {
     renderManager();
     await confirmDelete("Delete recording");
     expect(await screen.findByText("This recording is in a group's recording room")).toBeInTheDocument();
-    expect(screen.getByText(/To take it off the public concert page, set its access to All club members/)).toBeInTheDocument();
+    expect(screen.getByText(/To only take it off the public concert page, set its access to All club members/)).toBeInTheDocument();
+    expect(screen.getByText(/choose Remove from group, then delete it here/)).toBeInTheDocument();
     expect(screen.queryByText(/executives only/i)).not.toBeInTheDocument();
     expect(fake.from("recordings", "select").calls[0].used("eq", "storage_path", "u-1/spring.mp4")).toBe(true);
     expect(fake.storage("club-archive", "remove").count).toBe(0);

@@ -22,7 +22,7 @@ export function ArchiveModal({ user, onClose, onSaved }: { user: User; onClose: 
   const [upload, setUpload] = useState<UploadItem | null>(null);
 
   async function store(form: FormData, file: File) {
-    const title = String(form.get("title") || "");
+    const title = String(form.get("title") || "").trim();
     setUpload({ id: "archive-file", name: file.name, status: "uploading", loaded: 0, total: file.size });
     const uploaded = await attempt(() => uploadClubArchiveFile(user.id, file, ({ loaded, total }) => setUpload((row) => (row ? { ...row, status: "uploading", loaded, total } : row))));
     if (uploaded.error) {
@@ -34,7 +34,7 @@ export function ArchiveModal({ user, onClose, onSaved }: { user: User; onClose: 
     const storagePath = uploaded.data;
     setUpload((row) => (row ? { ...row, status: "done" } : row));
     const access = String(form.get("visibility") || "members");
-    const saved = await attempt(() => insertClubArchiveItem({ title, description: String(form.get("description") || ""), storagePath, visibility: (access === "public" ? "members" : access) as ArchiveVisibility, isPublic: access === "public", raga: String(form.get("raga") || "") || null, tala: String(form.get("tala") || "") || null, uploadedBy: user.id }));
+    const saved = await attempt(() => insertClubArchiveItem({ title, description: String(form.get("description") || "").trim(), storagePath, visibility: (access === "public" ? "members" : access) as ArchiveVisibility, isPublic: access === "public", raga: String(form.get("raga") || "").trim() || null, tala: String(form.get("tala") || "").trim() || null, eventDate: String(form.get("event_date") || "") || null, uploadedBy: user.id }));
     if (saved.error) {
       // The row was not saved, so the file just uploaded is an orphan: remove it, and say so if it stays.
       const leftover = await removeClubArchiveFile(storagePath, { refusedMessage: "The recording could not be saved, and its uploaded file could not be removed. Ask an administrator to delete it." });
@@ -65,9 +65,10 @@ export function ArchiveModal({ user, onClose, onSaved }: { user: User; onClose: 
       <IconButton aria-label="Close" className="modal-close" onClick={onClose} disabled={saving}>×</IconButton>
       <p className="eyebrow">EXECUTIVE TOOL</p>
       <h2>Add a club recording</h2>
-      <label>Title<input name="title" required placeholder="Give this recording a clear name" /></label>
-      <label>Description<input name="description" placeholder="Optional context for members" /></label>
-      <div className="form-pair"><label>Raga / raag<input name="raga" /></label><label>Tala / taal<input name="tala" /></label></div>
+      <label>Title<input name="title" required maxLength={200} placeholder="Give this recording a clear name" /></label>
+      <label>Description<input name="description" maxLength={2000} placeholder="Optional context for members" /></label>
+      <div className="form-pair"><label>Raga / raag<input name="raga" maxLength={80} /></label><label>Tala / taal<input name="tala" maxLength={80} /></label></div>
+      <label>Concert date<input name="event_date" type="date" /></label>
       <label>Choose file<input name="file" type="file" required accept="audio/*,video/*" /></label>
       <label>Who can access this?<select name="visibility"><option value="members">All club members</option><option value="executives">Executives only</option><option value="public">Everyone (public concert)</option></select></label>
       <UploadProgress items={upload ? [upload] : []} label="File being uploaded" onRetry={saving ? undefined : retry} />

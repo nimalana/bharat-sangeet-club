@@ -165,7 +165,7 @@ describe("removing a date", () => {
   });
 
   it("removes that row, says so and reads the calendar again", async () => {
-    fake.from("events", "delete").reply(ok(null));
+    fake.from("events", "delete").reply(ok([{ id: 3 }]));
     fake.from("events", "select").reply(ok([]));
     openPortal({ role: "executive", page: "calendar", boot: { events: [row(3, "Diwali concert"), row(4, "Rehearsal")] } });
     fireEvent.click((await screen.findAllByRole("button", { name: "Delete Diwali concert" }))[0]);

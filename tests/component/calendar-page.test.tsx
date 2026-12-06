@@ -213,7 +213,7 @@ describe("useCalendarPage", () => {
   });
 
   it("remove: deletes that row, says so, asks the shell to read the lists again, and answers true", async () => {
-    fake.from("events", "delete").reply(ok(null));
+    fake.from("events", "delete").reply(ok([{ id: 3 }]));
     const onChanged = vi.fn();
     const { result } = renderHook(() => useCalendarPage({ onChanged }), { wrapper });
     let answer!: Promise<boolean>;
@@ -234,6 +234,19 @@ describe("useCalendarPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Remove date" }));
     expect(await answer).toBe(false);
     await waitFor(() => expect(toast()).toHaveTextContent("Only executives can remove dates"));
+    expect(toast()).toHaveClass("error");
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it("remove: a delete that removed no row (already gone, or kept by a policy) is a failure, not 'removed'", async () => {
+    fake.from("events", "delete").reply(ok([]));
+    const onChanged = vi.fn();
+    const { result } = renderHook(() => useCalendarPage({ onChanged }), { wrapper });
+    let answer!: Promise<boolean>;
+    act(() => { answer = result.current.remove(3); });
+    fireEvent.click(await screen.findByRole("button", { name: "Remove date" }));
+    expect(await answer).toBe(false);
+    await waitFor(() => expect(toast()).toHaveTextContent("This date could not be removed. It may already have been removed, or you may not have permission."));
     expect(toast()).toHaveClass("error");
     expect(onChanged).not.toHaveBeenCalled();
   });
@@ -259,7 +272,7 @@ describe("useCalendarPage", () => {
     await waitFor(() => expect(fake.from("events", "delete").calls).toHaveLength(1));
     act(() => { third = result.current.remove(3); });
     expect(await third).toBe(false);
-    await act(async () => { slow.resolve(ok(null)); });
+    await act(async () => { slow.resolve(ok([{ id: 3 }])); });
     expect(await first).toBe(true);
     expect(fake.from("events", "delete").calls).toHaveLength(1);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

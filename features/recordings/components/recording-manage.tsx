@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { attempt } from "../../../lib/api/attempt";
-import { deleteRecordingNote, deleteRecordingRow, recordingBucket, removeNotationFile, removeRecordingTake, setRecordingStatus, updateRecordingDetails, updateRecordingNote } from "../../../lib/api/recordings";
+import { deleteRecordingNote, removeNotationFile, setRecordingStatus, updateRecordingDetails, updateRecordingNote } from "../../../lib/api/recordings";
 import type { Tables } from "../../../lib/db";
 import { friendlyError } from "../../../lib/errors";
 import { useAsyncAction } from "../../../lib/hooks/use-async-action";
@@ -13,6 +13,7 @@ import { Dialog } from "../../../components/ui/dialog";
 import { Input } from "../../../components/ui/input";
 import { Textarea } from "../../../components/ui/textarea";
 import { useToast } from "../../../components/ui/toast";
+import { deleteRecordingWithFiles, sharesClubArchiveFile } from "../delete-recording";
 
 export type ManagedRecording = Pick<Tables<"recordings">, "id" | "title" | "description" | "uploaded_by" | "storage_path" | "status" | "recording_kind" | "raga" | "tala" | "sruthi" | "tempo">
   & Partial<Pick<Tables<"recordings">, "storage_bucket">>;
@@ -36,7 +37,8 @@ export function RecordingManageBar({ recording, user, canManage, notes, onChange
   const { pending: busy, run } = useAsyncAction(notify, { exclusive: true });
   const mine = recording.uploaded_by === user.id;
   if (!mine && !canManage) return null;
-  const sharedWithLegacy = recordingBucket(recording) !== "recordings";
+  // A copy of a club recording plays the club archive's file: deleting it removes the group's copy and leaves that file alone.
+  const sharedWithLegacy = sharesClubArchiveFile(recording);
 
   function saveDetails(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,17 +64,10 @@ export function RecordingManageBar({ recording, user, canManage, notes, onChange
 
   function deleteRecording() {
     return run(async () => {
-      // 1. notation files, 2. the take itself, 3. the row (notes go with it).
-      for (const note of notes) {
-        if (!note.storage_path) continue;
-        const problem = await removeNotationFile(note.storage_path);
-        if (problem) { notify(problem, "error"); return; }
-      }
-      const problem = await removeRecordingTake(recording.storage_path);
+      // 1. notation files, 2. the take itself (unless it is the club archive's), 3. the row (notes go with it).
+      const problem = await deleteRecordingWithFiles(recording, notes);
       if (problem) { notify(problem, "error"); return; }
-      const { data, error } = await attempt(() => deleteRecordingRow(recording.id));
-      if (error || !data?.length) { notify(friendlyError(error, "The recording could not be deleted."), "error"); return; }
-      setDialog(null); notify("Recording deleted"); await onRemoved();
+      setDialog(null); notify(sharedWithLegacy ? "Removed from the group" : "Recording deleted"); await onRemoved();
     });
   }
 
@@ -82,20 +77,20 @@ export function RecordingManageBar({ recording, user, canManage, notes, onChange
     {recording.status === "archived"
       ? <Button variant="secondary" size="sm" onClick={() => setDialog("restore")}>Restore</Button>
       : <Button variant="secondary" size="sm" onClick={() => setDialog("archive")}>Archive</Button>}
-    {!sharedWithLegacy && <Button variant="danger" size="sm" onClick={() => setDialog("delete")}>Delete</Button>}
+    <Button variant="danger" size="sm" onClick={() => setDialog("delete")}>{sharedWithLegacy ? "Remove from group" : "Delete"}</Button>
 
     {/* A form: a click beside it keeps what was typed, and nothing closes it while the change is saved. */}
     <Dialog open={dialog === "edit"} onClose={() => setDialog(null)} dismissible={!busy} closeOnBackdrop={false} className="max-w-[560px]">
       <h2 className="m-0 text-2xl">Edit recording details</h2>
       <form className="mt-4 grid gap-3" onSubmit={saveDetails}>
-        <label className="grid gap-1 text-sm font-semibold" htmlFor="recording-edit-title">Title<Input id="recording-edit-title" name="title" defaultValue={recording.title} required maxLength={160} /></label>
-        <label className="grid gap-1 text-sm font-semibold" htmlFor="recording-edit-description">Description<Textarea id="recording-edit-description" name="description" defaultValue={recording.description} rows={3} /></label>
+        <label className="grid gap-1 text-sm font-semibold" htmlFor="recording-edit-title">Title<Input id="recording-edit-title" name="title" defaultValue={recording.title} required maxLength={200} /></label>
+        <label className="grid gap-1 text-sm font-semibold" htmlFor="recording-edit-description">Description<Textarea id="recording-edit-description" name="description" defaultValue={recording.description} rows={3} maxLength={2000} /></label>
         <label className="grid gap-1 text-sm font-semibold" htmlFor="recording-edit-kind">Recording type<select id="recording-edit-kind" name="recording_kind" defaultValue={recording.recording_kind}><option value="practice">Practice</option><option value="rehearsal">Rehearsal</option><option value="lesson">Lesson</option><option value="performance">Performance</option><option value="workshop">Workshop</option></select></label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1 text-sm font-semibold" htmlFor="recording-edit-raga">Raga / raag<Input id="recording-edit-raga" name="raga" defaultValue={recording.raga || ""} /></label>
-          <label className="grid gap-1 text-sm font-semibold" htmlFor="recording-edit-tala">Tala / taal<Input id="recording-edit-tala" name="tala" defaultValue={recording.tala || ""} /></label>
-          <label className="grid gap-1 text-sm font-semibold" htmlFor="recording-edit-sruthi">Sruthi / tonic<Input id="recording-edit-sruthi" name="sruthi" defaultValue={recording.sruthi || ""} /></label>
-          <label className="grid gap-1 text-sm font-semibold" htmlFor="recording-edit-tempo">Tempo / laya<Input id="recording-edit-tempo" name="tempo" defaultValue={recording.tempo || ""} /></label>
+          <label className="grid gap-1 text-sm font-semibold" htmlFor="recording-edit-raga">Raga / raag<Input id="recording-edit-raga" name="raga" defaultValue={recording.raga || ""} maxLength={80} /></label>
+          <label className="grid gap-1 text-sm font-semibold" htmlFor="recording-edit-tala">Tala / taal<Input id="recording-edit-tala" name="tala" defaultValue={recording.tala || ""} maxLength={80} /></label>
+          <label className="grid gap-1 text-sm font-semibold" htmlFor="recording-edit-sruthi">Sruthi / tonic<Input id="recording-edit-sruthi" name="sruthi" defaultValue={recording.sruthi || ""} maxLength={80} /></label>
+          <label className="grid gap-1 text-sm font-semibold" htmlFor="recording-edit-tempo">Tempo / laya<Input id="recording-edit-tempo" name="tempo" defaultValue={recording.tempo || ""} maxLength={80} /></label>
         </div>
         <div className="mt-3 flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" onClick={() => setDialog(null)} disabled={busy}>Cancel</Button>
@@ -110,9 +105,13 @@ export function RecordingManageBar({ recording, user, canManage, notes, onChange
     <ConfirmDialog open={dialog === "restore"} title="Restore this recording?" confirmLabel="Restore" busy={busy} onConfirm={() => setStatus("published")} onCancel={() => setDialog(null)}>
       It becomes visible to the group again.
     </ConfirmDialog>
-    <ConfirmDialog open={dialog === "delete"} title="Delete this recording?" confirmLabel="Delete recording" danger busy={busy} onConfirm={deleteRecording} onCancel={() => setDialog(null)}>
-      The take{notes.length ? ` and its ${notes.length} notation ${notes.length === 1 ? "item" : "items"}` : ""} will be permanently deleted. This cannot be undone. Archive it instead if you might want it back.
-    </ConfirmDialog>
+    {sharedWithLegacy
+      ? <ConfirmDialog open={dialog === "delete"} title="Remove this recording from the group?" confirmLabel="Remove from group" danger busy={busy} onConfirm={deleteRecording} onCancel={() => setDialog(null)}>
+        The group&apos;s copy{notes.length ? ` and its ${notes.length} notation ${notes.length === 1 ? "item" : "items"}` : ""} will be permanently removed. The file itself stays in Club and concert recordings, where executives can still open, edit or delete it.
+      </ConfirmDialog>
+      : <ConfirmDialog open={dialog === "delete"} title="Delete this recording?" confirmLabel="Delete recording" danger busy={busy} onConfirm={deleteRecording} onCancel={() => setDialog(null)}>
+        The take{notes.length ? ` and its ${notes.length} notation ${notes.length === 1 ? "item" : "items"}` : ""} will be permanently deleted. This cannot be undone. Archive it instead if you might want it back.
+      </ConfirmDialog>}
   </div>;
 }
 
@@ -154,8 +153,8 @@ export function NoteActions({ note, user, canManage, onChanged }: {
     <Dialog open={dialog === "edit"} onClose={() => setDialog(null)} dismissible={!busy} closeOnBackdrop={false} className="max-w-[520px]">
       <h2 className="m-0 text-2xl">{note.note_type === "file" ? "Rename notation file" : "Edit notation"}</h2>
       <form className="mt-4 grid gap-3" onSubmit={save}>
-        <label className="grid gap-1 text-sm font-semibold" htmlFor={`note-title-${note.id}`}>Title<Input id={`note-title-${note.id}`} name="title" defaultValue={note.title} required maxLength={160} /></label>
-        {note.note_type === "text" && <label className="grid gap-1 text-sm font-semibold" htmlFor={`note-body-${note.id}`}>Notation<Textarea id={`note-body-${note.id}`} name="body" defaultValue={note.body} rows={8} required /></label>}
+        <label className="grid gap-1 text-sm font-semibold" htmlFor={`note-title-${note.id}`}>Title<Input id={`note-title-${note.id}`} name="title" defaultValue={note.title} required maxLength={200} /></label>
+        {note.note_type === "text" && <label className="grid gap-1 text-sm font-semibold" htmlFor={`note-body-${note.id}`}>Notation<Textarea id={`note-body-${note.id}`} name="body" defaultValue={note.body} rows={8} required maxLength={20000} /></label>}
         <div className="mt-3 flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" onClick={() => setDialog(null)} disabled={busy}>Cancel</Button>
           <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</Button>

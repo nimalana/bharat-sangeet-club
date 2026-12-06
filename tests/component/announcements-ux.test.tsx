@@ -100,7 +100,7 @@ describe("the delete question", () => {
     act(() => { confirm.click(); confirm.click(); });
     await waitFor(() => expect(fake.from("announcements", "delete").calls).toHaveLength(1));
     expect(screen.getByRole("dialog", { name: "Delete this announcement?" })).toBeInTheDocument();   // not closed by the second press
-    await act(async () => { slow.resolve(ok(null)); });
+    await act(async () => { slow.resolve(ok([{ id: 4 }])); });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(fake.from("announcements", "delete").calls).toHaveLength(1);
     expect(onChanged).toHaveBeenCalledTimes(1);
