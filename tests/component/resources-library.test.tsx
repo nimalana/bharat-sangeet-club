@@ -103,7 +103,13 @@ function renderLibrary(options: Options = {}) {
   return { notify, onResourceCountChange, ...view };
 }
 const listReads = () => fake.from("resources", "select").calls.filter((call) => call.used("range"));
-const rowButton = (title: string | RegExp) => screen.findByRole("button", { name: typeof title === "string" ? new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) : title });
+// The row's own button (the "Manage …" button beside a row the person manages also carries the title, and is left out).
+const rowButton = async (title: string | RegExp) => {
+  const name = typeof title === "string" ? new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) : title;
+  const rows = (await screen.findAllByRole("button", { name })).filter((button) => !/^Manage /.test(button.getAttribute("aria-label") ?? ""));
+  if (rows.length !== 1) throw new Error(`expected one row button named ${String(name)}, found ${rows.length}`);
+  return rows[0];
+};
 const SEARCH = "Search title, filename, or description";
 const openFolderUrl = (id: number) => window.history.replaceState({}, "", `/?page=documents&folder=${id}`);
 
@@ -407,21 +413,25 @@ describe("a folder's child count", () => {
     await waitFor(() => expect(fake.from("resources", "select").calls.some((call) => call.used("eq", "parent_id", 42) && (call.uses("select")[0][1] as { head?: boolean })?.head === true)).toBe(true));
   });
 
-  it("a folder with something in it cannot be deleted; an empty one can", async () => {
+  it("a folder with something in it can be deleted with everything in it, after a confirmation that says so", async () => {
     const world = scriptLibrary({ rows: [], childCount: 3 });
     await openFolderSettings(world);
-    await waitFor(() => expect(screen.getByText(/Only empty folders can be deleted/)).toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    await waitFor(() => expect(fake.from("resources", "select").calls.some((call) => call.used("eq", "parent_id", 42))).toBe(true));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    expect(await screen.findByText("Delete this folder and everything in it?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete everything" })).toBeInTheDocument();
   });
 
-  it("an empty folder offers Delete once the count has arrived, and not before", async () => {
+  it("until the count is known the folder is treated as not empty; an empty one asks the plain question", async () => {
     const answer = deferred();
     const world = scriptLibrary({ rows: [], childCount: answer });
     await openFolderSettings(world);
-    // Until the count is known the folder is treated as not empty.
-    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    expect(await screen.findByText("Delete this folder and everything in it?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await act(async () => { answer.resolve(withCount(0)); });
-    expect(await screen.findByRole("button", { name: "Delete" })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    expect(await screen.findByText("Delete this folder?")).toBeInTheDocument();
   });
 });
 
@@ -447,12 +457,12 @@ describe("a refresh that fails", () => {
     await createFolderNamed("New shelf");
     const banner = await screen.findByRole("alert");
     expect(banner).toHaveTextContent("Resources could not be loaded. Try again in a moment. What is shown may be out of date.");
-    expect(screen.getByRole("button", { name: /Syllabus\.pdf/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^(?!Manage ).*Syllabus\.pdf/ })).toBeInTheDocument();
     expect(notify.find("The resource library could not be loaded")).toBeTruthy();
     world.listError = false;
     fireEvent.click(within(banner).getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
-    expect(screen.getByRole("button", { name: /Syllabus\.pdf/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^(?!Manage ).*Syllabus\.pdf/ })).toBeInTheDocument();
   });
 
   it("does not keep the rows of a different list: another scope that fails shows the error, not the old rows", async () => {
@@ -914,7 +924,7 @@ describe("when a read of the library fails or answers little", () => {
     renderLibrary();
     fireEvent.click(await screen.findByRole("button", { name: "Show archived" }));
     await rowButton("Old folder");
-    expect(screen.getByRole("button", { name: /Alone\.pdf/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^(?!Manage ).*Alone\.pdf/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Inside\.pdf/ })).not.toBeInTheDocument();
     const parentsRead = fake.from("resources", "select").calls.find((call) => call.uses("select")[0]?.[0] === "id,status")!;
     expect(parentsRead.used("in", "id", [1, 9])).toBe(true);
@@ -945,7 +955,7 @@ describe("when a read of the library fails or answers little", () => {
     expect(screen.queryByRole("button", { name: "Show archived" })).not.toBeInTheDocument();
   });
 
-  it("a folder's child count that cannot be read leaves the folder undeletable (it is treated as not empty)", async () => {
+  it("a folder's child count that cannot be read leaves the folder treated as not empty: Delete warns that everything in it goes", async () => {
     openFolderUrl(42);
     scriptLibrary({ rows: [], byId: { 42: folderRow(42, "Fall concert") } });
     fake.from("resources", "select").reply((call: Call) => {
@@ -958,7 +968,8 @@ describe("when a read of the library fails or answers little", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Folder settings" }));
     await screen.findByText("Manage this folder");
     await waitFor(() => expect(fake.from("resources", "select").calls.some((call) => call.used("eq", "parent_id", 42) && (call.uses("select")[0][1] as { head?: boolean })?.head === true)).toBe(true));
-    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(await screen.findByText("Delete this folder and everything in it?")).toBeInTheDocument();
   });
 });
 
@@ -1181,7 +1192,7 @@ describe("the selected item", () => {
     renderLibrary();
     fireEvent.click(await rowButton("Setlist.pdf"));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Fall concert/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^(?!Manage ).*Fall concert/ }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(window.location.search).toContain("folder=42");
   });
@@ -1368,7 +1379,7 @@ describe("the lists: what stays, what is added, where the next page starts", () 
     await waitFor(() => expect(notify.messages().filter((message) => message === "Folder created")).toHaveLength(2));
     await createFolderNamed("Programme");
     await waitFor(() => expect(notify.messages().filter((message) => message === "Folder created")).toHaveLength(3));
-    expect(screen.getAllByRole("button", { name: /Programme/ })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^(?!Manage ).*Programme/ })).toHaveLength(1);
   });
 
   it("a list that was read before shows at once when it is opened again, while it is read again", async () => {
