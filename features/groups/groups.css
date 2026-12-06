@@ -11,7 +11,9 @@
 .discover-card .eyebrow{margin-bottom:9px}
 .discover-card h2{font:400 25px Georgia,serif;margin-bottom:10px}
 .discover-card>p:not(.eyebrow){color:#687985;font-size:12px;line-height:1.6}
-.discover-card>button,.discover-card>.enrollment-status{margin-top:auto}
+.discover-card>button,.discover-card>.enrollment-status,.discover-card>.enrollment-waiting{margin-top:auto}
+.enrollment-waiting{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.enrollment-waiting>.enrollment-status{flex:1 1 auto}
 .enrollment-status{display:block;border:1px solid var(--carolina);background:var(--carolina-pale);color:var(--maroon);padding:10px 12px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .enrollment-status.muted{border-color:var(--line);background:#f2eee7;color:#5f6e79}
 @media (max-width:980px){

@@ -102,6 +102,19 @@ export async function setSubgroupArchived(groupId: number, archived: boolean): P
   must(await client().rpc("set_subgroup_archived", { p_subgroup_id: groupId, p_archived: archived }));
 }
 
+/**
+ * Deletes an archived group for good (executives). Its memberships, requests, dates and announcements go with it. The database refuses
+ * a group that is not archived and one with history the club keeps (attendance, recordings, resources, finance).
+ */
+export async function deleteSubgroup(groupId: number): Promise<void> {
+  must(await client().rpc("delete_subgroup", { p_subgroup_id: groupId }));
+}
+
+/** Withdraws the signed-in person's own pending or waitlisted request to join (the database does this through leave_subgroup). */
+export async function withdrawSubgroupRequest(groupId: number): Promise<void> {
+  must(await client().rpc("leave_subgroup", { p_subgroup_id: groupId }));
+}
+
 /** Adds a club member to the group at once, with no request. */
 export async function addSubgroupMember(groupId: number, memberId: string): Promise<void> {
   must(await client().rpc("add_subgroup_member", { p_subgroup_id: groupId, p_member_id: memberId }));
