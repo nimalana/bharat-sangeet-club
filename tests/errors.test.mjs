@@ -73,6 +73,7 @@ test("friendlyError says the same about the ApiError as about the raw error, for
     { message: 'duplicate key value violates unique constraint "subgroups_name_key"', code: "23505" },
     { message: "A group with that name already exists", code: "23505" },
     { message: 'update or delete on table "profiles" violates foreign key constraint', code: "23503" },
+    { message: "This member has finance or recording history, so the account cannot be deleted. Deactivate it instead.", code: "23503" },
     { message: 'new row violates row-level security policy for table "events"', code: "42501" },
     { message: "permission denied for table finance_payments", code: "42501" },
     { message: "TypeError: Failed to fetch" },
@@ -130,4 +131,12 @@ test("every sentence register_finance_document and the Phase 4.2 finance rules r
   for (const [message, code] of raised) {
     assert.equal(friendlyError({ message, code }), message[0].toUpperCase() + message.slice(1), `${code}: ${message}`);
   }
+});
+
+test("a refusal because of linked records keeps the database's own sentence, and a raw foreign-key message is replaced", () => {
+  assert.equal(friendlyError({ message: "You have recordings or notation in the club library, so your account cannot be deleted yet.", code: "23503" }),
+    "You have recordings or notation in the club library, so your account cannot be deleted yet.");
+  assert.equal(friendlyError({ message: 'update or delete on table "profiles" violates foreign key constraint "x"', code: "23503" }),
+    "This is still linked to other records, so it cannot be changed here.");
+  assert.equal(friendlyError({ message: "", code: "23503" }), "This is still linked to other records, so it cannot be changed here.");
 });

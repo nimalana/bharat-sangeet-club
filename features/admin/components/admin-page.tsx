@@ -83,7 +83,7 @@ export function AdminPage({ user, groups, onPendingSignups }: { user: User; grou
   return <section className="section-shell page-section">
     <PageTitle eyebrow="ADMINISTRATION" title="Club control center" text="Manage identities, permissions, communications, and club health." />
     <AdminStats activeMembers={activeMembers} />
-    <SignupRequestsPanel onCount={onPendingSignups} />
+    <SignupRequestsPanel onCount={onPendingSignups} canDelete />
     <div className="admin-grid">
       <AdminMembersPanel user={user} members={members} groups={groups} memberships={memberships} onChangeRole={changeRole} onEdit={setEditingMember} onChanged={load} changingRoleOf={changingRoleOf} membersStatus={status.members} membershipsStatus={status.memberships} onRetry={() => void retry()} retrying={retrying} />
       <AdminAnnouncementsPanel user={user} groups={groups} announcements={announcements} onSubmit={createAnnouncement} onChanged={load} publishing={publishing} status={status.announcements} onRetry={() => void retry()} retrying={retrying} />

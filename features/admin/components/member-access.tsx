@@ -19,6 +19,8 @@ export const adminActionLabels: Record<string, string> = {
   member_reactivated: "Member reactivated",
   signup_approved: "Sign-up approved",
   signup_declined: "Sign-up declined",
+  account_deleted: "Deleted own account",
+  signup_withdrawn: "Sign-up withdrawn",
 };
 
 // Deactivate is the normal way to remove someone: it keeps their finance,

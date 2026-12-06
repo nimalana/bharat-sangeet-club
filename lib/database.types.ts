@@ -2416,6 +2416,7 @@ export type Database = {
         Args: { p_session_id: number }
         Returns: undefined
       }
+      delete_own_account: { Args: never; Returns: undefined }
       get_attendance_overview: {
         Args: {
           p_list_limit?: number
