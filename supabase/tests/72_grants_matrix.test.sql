@@ -31,6 +31,7 @@ insert into test.expected_grants (rel, anon, auth, auth_cols) values
   ('public.attendance_record_audit',         '',       'SELECT', ''),
   ('public.attendance_records',              '',       'SELECT', ''),
   ('public.attendance_remediations',         '',       'SELECT', ''),
+  ('public.attendance_session_events',      '',       'SELECT', ''),
   ('public.attendance_session_participants', '',       'SELECT', ''),
   ('public.attendance_sessions',             '',       'SELECT', ''),
   ('public.attendance_settings',             '',       'SELECT', ''),
@@ -367,6 +368,8 @@ drop function private.finance_path_registered(text);
 set local check_function_bodies = on;
 -- (and the content audit log, which the frozen matrix does not know, is closed by it and opened again by its own migration)
 \ir ../migrations/20261128030500_content_audit_log.sql
+-- (likewise the attendance meeting events table of 20261208020000)
+\ir ../migrations/20261208020000_attendance_audit_trail.sql
 
 do $$
 declare

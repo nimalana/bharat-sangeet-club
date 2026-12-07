@@ -291,42 +291,69 @@ export type Database = {
       }
       attendance_record_audit: {
         Row: {
+          cause: string | null
           changed_at: string
           changed_by: string | null
           id: number
-          member_id: string
+          member_id: string | null
+          new_minutes_late: number | null
           new_status: Database["public"]["Enums"]["attendance_status"] | null
+          new_units: number | null
           note: string | null
+          previous_minutes_late: number | null
+          previous_note: string | null
+          previous_source:
+            | Database["public"]["Enums"]["attendance_mark_source"]
+            | null
           previous_status:
             | Database["public"]["Enums"]["attendance_status"]
             | null
-          session_id: number
+          previous_units: number | null
+          session_id: number | null
           source: Database["public"]["Enums"]["attendance_mark_source"]
         }
         Insert: {
+          cause?: string | null
           changed_at?: string
           changed_by?: string | null
           id?: never
-          member_id: string
+          member_id?: string | null
+          new_minutes_late?: number | null
           new_status?: Database["public"]["Enums"]["attendance_status"] | null
+          new_units?: number | null
           note?: string | null
+          previous_minutes_late?: number | null
+          previous_note?: string | null
+          previous_source?:
+            | Database["public"]["Enums"]["attendance_mark_source"]
+            | null
           previous_status?:
             | Database["public"]["Enums"]["attendance_status"]
             | null
-          session_id: number
+          previous_units?: number | null
+          session_id?: number | null
           source: Database["public"]["Enums"]["attendance_mark_source"]
         }
         Update: {
+          cause?: string | null
           changed_at?: string
           changed_by?: string | null
           id?: never
-          member_id?: string
+          member_id?: string | null
+          new_minutes_late?: number | null
           new_status?: Database["public"]["Enums"]["attendance_status"] | null
+          new_units?: number | null
           note?: string | null
+          previous_minutes_late?: number | null
+          previous_note?: string | null
+          previous_source?:
+            | Database["public"]["Enums"]["attendance_mark_source"]
+            | null
           previous_status?:
             | Database["public"]["Enums"]["attendance_status"]
             | null
-          session_id?: number
+          previous_units?: number | null
+          session_id?: number | null
           source?: Database["public"]["Enums"]["attendance_mark_source"]
         }
         Relationships: [
@@ -481,6 +508,41 @@ export type Database = {
           },
           {
             foreignKeyName: "attendance_remediations_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_session_events: {
+        Row: {
+          action: string
+          actor: string | null
+          at: string
+          detail: Json
+          id: number
+          session_id: number | null
+        }
+        Insert: {
+          action: string
+          actor?: string | null
+          at?: string
+          detail?: Json
+          id?: never
+          session_id?: number | null
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          at?: string
+          detail?: Json
+          id?: never
+          session_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_session_events_session_id_fkey"
             columns: ["session_id"]
             isOneToOne: false
             referencedRelation: "attendance_sessions"
@@ -1700,6 +1762,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      list_attendance_audit: {
+        Args: {
+          p_before?: string
+          p_limit?: number
+          p_member_id?: string
+          p_session_id?: number
+        }
+        Returns: Json
       }
       list_content_audit: {
         Args: { p_before?: number; p_entity_type?: string; p_limit?: number }
