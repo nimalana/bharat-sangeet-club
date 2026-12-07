@@ -417,6 +417,7 @@ public.close_attendance_session(p_session_id bigint)  definer
 public.create_attendance_session(p_scope text, p_subgroup_id bigint, p_title text, p_starts_at timestamp with time zone)  definer
 public.create_subgroup(subgroup_name text, subgroup_description text, subgroup_mode subgroup_enrollment_mode)  definer
 public.delete_attendance_session(p_session_id bigint)  definer
+public.delete_subgroup(p_subgroup_id bigint)  definer
 public.get_attendance_overview(p_scope text, p_subgroup_id bigint, p_term_key text, p_since timestamp with time zone, p_list_limit integer)  invoker
 public.get_attendance_pulse(p_scope text, p_subgroup_id bigint, p_term_key text, p_since timestamp with time zone)  invoker
 public.get_attendance_roster(p_session_id bigint)  invoker
@@ -428,6 +429,7 @@ public.list_pending_members()  invoker
 public.list_subgroup_roster(p_subgroup_id bigint)  invoker
 public.open_attendance_session(p_session_id bigint, p_duration_minutes integer)  definer
 public.remove_subgroup_member(p_subgroup_id bigint, p_member_id uuid)  definer
+public.rename_attendance_session(p_session_id bigint, p_title text)  definer
 public.request_subgroup_enrollment(target_subgroup_id bigint)  definer
 public.review_attendance_excuse(p_excuse_id bigint, p_decision text, p_note text)  definer
 public.review_pending_member(p_member_id uuid, p_approved boolean, p_reason text)  definer

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { attempt } from "../../../lib/api/attempt";
-import { clearAttendanceStatus, deleteAttendanceSession, setAttendanceThresholds, updateAttendanceSession, voidAttendanceSession, withdrawAttendanceExcuse } from "../../../lib/api/attendance";
+import { clearAttendanceStatus, deleteAttendanceSession, renameAttendanceSession, setAttendanceThresholds, updateAttendanceSession, voidAttendanceSession, withdrawAttendanceExcuse } from "../../../lib/api/attendance";
 import { friendlyError } from "../../../lib/errors";
 import { toLocalInputValue } from "../../../lib/format";
 import { Button } from "../../../components/ui/button";
@@ -16,11 +16,12 @@ import { useExclusive } from "../hooks/use-exclusive";
 type CorrectableSession = { id: number; title: string; starts_at: string; status: "draft" | "open" | "closed" | "canceled"; cancel_reason?: string | null };
 type Done = () => void | Promise<void>;
 
-// Edit or delete a meeting that has not opened, or void a closed one that
-// should never have counted.
+// Edit or delete a meeting that has not opened, rename one that has opened or
+// closed (only the title: its time decides lateness and the term), or void a
+// closed one that should never have counted.
 export function SessionCorrections({ session, onChanged }: { session: CorrectableSession; onChanged: Done }) {
   const { notify } = useToast();
-  const [dialog, setDialog] = useState<"edit" | "delete" | "void" | null>(null);
+  const [dialog, setDialog] = useState<"edit" | "rename" | "delete" | "void" | null>(null);
   // One request at a time: a second press while one runs is dropped (and every button of the dialog shows it).
   const { saving: busy, exclusive } = useExclusive();
   const [reason, setReason] = useState("");
@@ -43,6 +44,13 @@ export function SessionCorrections({ session, onChanged }: { session: Correctabl
     if (Number.isNaN(startsAt.getTime())) { notify("Choose when the meeting starts."); return; }
     await change(() => updateAttendanceSession({ sessionId: session.id, title: String(form.get("title") || "").trim(), startsAt: startsAt.toISOString() }), "Meeting updated");
   }
+  async function saveRename(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const title = String(new FormData(event.currentTarget).get("title") || "").trim();
+    if (!title) { notify("Give the meeting a title."); return; }
+    if (title === session.title) { setDialog(null); return; }
+    await change(() => renameAttendanceSession(session.id, title), "Meeting renamed");
+  }
   async function remove() {
     await change(() => deleteAttendanceSession(session.id), "Meeting deleted");
   }
@@ -52,10 +60,10 @@ export function SessionCorrections({ session, onChanged }: { session: Correctabl
   }
 
   if (session.status === "canceled") return session.cancel_reason ? <p className="m-0 text-sm text-[#4c5f6b]">Voided: {session.cancel_reason}</p> : null;
-  if (session.status === "open") return null;
 
   return <>
     {session.status === "draft" && <><Button type="button" variant="secondary" size="sm" onClick={() => setDialog("edit")}>Edit</Button><Button type="button" variant="danger" size="sm" onClick={() => setDialog("delete")}>Delete</Button></>}
+    {(session.status === "open" || session.status === "closed") && <Button type="button" variant="secondary" size="sm" onClick={() => setDialog("rename")}>Rename</Button>}
     {session.status === "closed" && <Button type="button" variant="secondary" size="sm" onClick={() => setDialog("void")}>Void meeting</Button>}
 
     <Dialog open={dialog === "edit"} onClose={() => setDialog(null)} dismissible={!busy} closeOnBackdrop={false} labelledBy="session-edit-heading" className="max-w-[480px]">
@@ -66,6 +74,18 @@ export function SessionCorrections({ session, onChanged }: { session: Correctabl
         <div className="mt-3 flex flex-wrap justify-end gap-2">
           <Button type="button" variant="secondary" onClick={() => setDialog(null)} disabled={busy}>Cancel</Button>
           <Button type="submit" pending={busy}>{busy ? "Saving…" : "Save changes"}</Button>
+        </div>
+      </form>
+    </Dialog>
+
+    <Dialog open={dialog === "rename"} onClose={() => setDialog(null)} dismissible={!busy} closeOnBackdrop={false} labelledBy="session-rename-heading" describedBy="session-rename-text" className="max-w-[480px]">
+      <h2 id="session-rename-heading" className="m-0 text-2xl">Rename meeting</h2>
+      <p id="session-rename-text" className="mt-3 text-sm leading-relaxed text-[#4c5f6b]">Only the title changes. The meeting has already opened, so its time, check-ins and marks stay as they are.</p>
+      <form className="mt-3 grid gap-3" onSubmit={saveRename}>
+        <label className="grid gap-1 text-sm font-semibold" htmlFor="session-rename-title">Title<Input id="session-rename-title" name="title" defaultValue={session.title} required maxLength={160} /></label>
+        <div className="mt-3 flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={() => setDialog(null)} disabled={busy}>Cancel</Button>
+          <Button type="submit" pending={busy}>{busy ? "Saving…" : "Save title"}</Button>
         </div>
       </form>
     </Dialog>

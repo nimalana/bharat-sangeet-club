@@ -1650,6 +1650,10 @@ export type Database = {
         Args: { p_session_id: number }
         Returns: undefined
       }
+      delete_subgroup: {
+        Args: { p_subgroup_id: number }
+        Returns: undefined
+      }
       get_attendance_overview: {
         Args: {
           p_list_limit?: number
@@ -1761,6 +1765,35 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "subgroup_memberships"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      rename_attendance_session: {
+        Args: { p_session_id: number; p_title: string }
+        Returns: {
+          cancel_reason: string | null
+          canceled_at: string | null
+          closed_at: string | null
+          closes_at: string | null
+          code_expires_at: string | null
+          code_hash: string | null
+          counts_toward_metrics: boolean
+          created_at: string
+          created_by: string | null
+          id: number
+          opened_at: string | null
+          roster_count: number
+          scope: Database["public"]["Enums"]["attendance_scope"]
+          session_date: string
+          starts_at: string
+          status: Database["public"]["Enums"]["attendance_session_status"]
+          subgroup_id: number | null
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "attendance_sessions"
           isOneToOne: true
           isSetofReturn: false
         }

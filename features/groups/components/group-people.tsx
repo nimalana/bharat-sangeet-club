@@ -2,7 +2,7 @@
 
 import type { User } from "@supabase/supabase-js";
 import { FormEvent, useState } from "react";
-import { addSubgroupMember, leaveSubgroup, removeSubgroupMember, reviewSubgroupRequest, setSubgroupArchived, setSubgroupEnrollmentMode, setSubgroupMemberRole, updateSubgroup, type RosterRow } from "../../../lib/api/groups";
+import { addSubgroupMember, deleteSubgroup, leaveSubgroup, removeSubgroupMember, reviewSubgroupRequest, setSubgroupArchived, setSubgroupEnrollmentMode, setSubgroupMemberRole, updateSubgroup, type RosterRow } from "../../../lib/api/groups";
 import { listAddableMembers, type MemberCandidate } from "../../../lib/api/members";
 import { settle } from "../../../lib/api/settle";
 import type { ClubRole, EnrollmentMode, GroupRole } from "../../../lib/db";
@@ -95,6 +95,10 @@ export function GroupPeople({ user, role, group, myRole, isMember, onGroupChange
       const done = await run("confirm", () => leaveSubgroup(group.id), `You left ${group.name}`);
       setPending(null);
       if (done) { await onGroupChanged(); onLeft(); }
+    } else if (pending.kind === "delete") {
+      const done = await run("confirm", () => deleteSubgroup(group.id), `${group.name} was deleted`);
+      setPending(null);
+      if (done) { await onGroupChanged(); onLeft(); }
     } else {
       const archiving = !group.archived_at;
       const done = await run("confirm", () => setSubgroupArchived(group.id, archiving), archiving ? `${group.name} was archived` : `${group.name} was restored`);
@@ -165,7 +169,7 @@ export function GroupPeople({ user, role, group, myRole, isMember, onGroupChange
 
     <GroupConfirmDialogs group={group} myRole={myRole} pending={pending} busyKey={busyKey} onConfirm={confirmPending} onCancel={() => setPending(null)} />
 
-    <GroupSettingsDialog open={showSettings} group={group} canChangeEnrollment={can.canChangeEnrollment} canArchive={can.canArchive} saving={busyKey === "settings"} onClose={() => setShowSettings(false)} onSubmit={saveSettings} onArchive={() => { setShowSettings(false); setPending({ kind: "archive" }); }} />
+    <GroupSettingsDialog open={showSettings} group={group} canChangeEnrollment={can.canChangeEnrollment} canArchive={can.canArchive} saving={busyKey === "settings"} onClose={() => setShowSettings(false)} onSubmit={saveSettings} onArchive={() => { setShowSettings(false); setPending({ kind: "archive" }); }} onDelete={can.canArchive ? () => { setShowSettings(false); setPending({ kind: "delete" }); } : undefined} />
 
     <AddMemberDialog open={showAdd} group={group} query={candidateQuery} onQueryChange={setCandidateQuery} candidates={candidates} filteredCandidates={filteredCandidates} busyKey={busyKey} onAdd={addMember} onClose={() => setShowAdd(false)} />
   </section>;

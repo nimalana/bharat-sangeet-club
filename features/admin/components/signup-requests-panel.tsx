@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { Button } from "../../../components/ui/button";
+import { ConfirmDialog } from "../../../components/ui/confirm-dialog";
 import { ErrorBlock } from "../../../components/ui/error-block";
 import { FormDialog } from "../../../components/ui/form-dialog";
 import { LoadErrorBanner } from "../../../components/ui/load-error";
 import { SkeletonRows } from "../../../components/ui/skeleton";
 import { useToast } from "../../../components/ui/toast";
-import { reviewPendingMember, type SignupRequest } from "../../../lib/api/admin";
+import { deleteMember, reviewPendingMember, type SignupRequest } from "../../../lib/api/admin";
 import { formatDate } from "../../../lib/format";
 import { useAsyncAction } from "../../../lib/hooks/use-async-action";
 import { useSignupRequests } from "../hooks/use-signup-requests";
@@ -21,12 +22,15 @@ const nameOf = (request: SignupRequest) => request.full_name || request.email;
  * review is refused, for example because another executive got there first; the list is read again after every attempt.
  * While one review is sent every button waits (the pressed one says so, and a second press sends nothing); a decline that is refused
  * leaves its question open with the reason as typed, and the toast says why.
+ * `canDelete` (the Admin page: administrators only, as the database requires) adds Delete to a declined sign-up, which removes the account
+ * so that the person can sign up again from scratch.
  */
-export function SignupRequestsPanel({ onCount }: { onCount?: (waiting: number) => void }) {
+export function SignupRequestsPanel({ onCount, canDelete = false }: { onCount?: (waiting: number) => void; canDelete?: boolean }) {
   const { notify } = useToast();
   const { waiting, declined, state, stale, load, retry } = useSignupRequests(onCount);
   const { pending: busy, run } = useAsyncAction(notify, { exclusive: true });
   const [declining, setDeclining] = useState<SignupRequest | null>(null);
+  const [deleting, setDeleting] = useState<SignupRequest | null>(null);
   // Which request, and which decision, is being sent (the pressed button says so).
   const [sending, setSending] = useState<{ id: string; approved: boolean } | null>(null);
   const [retrying, setRetrying] = useState(false);
@@ -48,6 +52,15 @@ export function SignupRequestsPanel({ onCount }: { onCount?: (waiting: number) =
     const request = declining;
     if (!request) return;
     if (await review(request, false, reason)) setDeclining(null);
+  }
+  async function remove() {
+    const request = deleting;
+    if (!request) return;
+    const outcome = await run(() => deleteMember(request.member_id), { fallback: "That sign-up could not be deleted." });
+    if (!outcome.ok && outcome.skipped) return;
+    setDeleting(null);
+    await load();
+    if (outcome.ok) notify(`${nameOf(request)}'s sign-up was deleted`);
   }
   async function tryAgain() {
     setRetrying(true);
@@ -78,7 +91,7 @@ export function SignupRequestsPanel({ onCount }: { onCount?: (waiting: number) =
           <b className="break-words">{nameOf(request)}</b><small className="break-all">{request.email}</small>
           <small>Declined{request.decided_by_name ? ` by ${request.decided_by_name}` : ""}{request.decided_at ? ` · ${formatDate(request.decided_at)}` : ""}{request.reason ? ` · ${request.reason}` : ""}</small>
         </div>
-        <div className="signup-actions"><Button variant="secondary" size="sm" disabled={busy} pending={isSending(request, true)} aria-label={`Approve ${nameOf(request)}`} onClick={() => void review(request, true)}>Approve</Button></div>
+        <div className="signup-actions"><Button variant="secondary" size="sm" disabled={busy} pending={isSending(request, true)} aria-label={`Approve ${nameOf(request)}`} onClick={() => void review(request, true)}>Approve</Button>{canDelete && <Button variant="danger" size="sm" disabled={busy} aria-label={`Delete ${nameOf(request)}'s sign-up`} onClick={() => setDeleting(request)}>Delete</Button>}</div>
       </div>)}
     </>}
 
@@ -86,5 +99,9 @@ export function SignupRequestsPanel({ onCount }: { onCount?: (waiting: number) =
       description="They will not be able to open the portal and will see that their sign-up was not approved. The reason is only for executives. You can still approve them later from Recently declined."
       fields={[{ name: "reason", label: "Reason (optional, visible to executives)", type: "textarea", maxLength: 500, placeholder: "Not a member of the club…" }]}
       submitLabel="Decline sign-up" danger busy={busy} onSubmit={(values) => void decline(values.reason)} onCancel={() => setDeclining(null)} />
+
+    <ConfirmDialog open={deleting !== null} title={deleting ? `Delete ${nameOf(deleting)}'s sign-up?` : "Delete this sign-up?"} confirmLabel="Delete sign-up" danger busy={busy} onConfirm={() => void remove()} onCancel={() => setDeleting(null)}>
+      <p className="m-0">Their account is removed for good. If they sign in again they start over as a new sign-up and wait for approval.</p>
+    </ConfirmDialog>
   </section>;
 }
