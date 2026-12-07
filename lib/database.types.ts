@@ -2034,7 +2034,11 @@ export type Database = {
         Args: { p_critical: number; p_warning: number }
         Returns: {
           critical_absences: number
+          excuse_deadline_days: number
+          free_tardies: number
+          grace_minutes: number
           id: boolean
+          long_tardy_minutes: number
           updated_at: string
           updated_by: string | null
           warning_absences: number
