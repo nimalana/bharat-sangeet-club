@@ -1535,6 +1535,11 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      check_in_attendance_v2: {
+        // Hand-written from the attendance plan (chunk B's contract) until the types are regenerated after Wave 2; the answer is Json.
+        Args: { p_code: string; p_session_id?: number }
+        Returns: Json
+      }
       check_in_attendance: {
         Args: { p_code: string }
         Returns: {
@@ -1740,6 +1745,22 @@ export type Database = {
           status: Database["public"]["Enums"]["subgroup_membership_status"]
           status_updated_at: string
         }[]
+      }
+      get_attendance_display: {
+        Args: { p_session_id: number }
+        Returns: Json
+      }
+      open_attendance_session_v2: {
+        Args: { p_duration_minutes?: number; p_session_id: number }
+        Returns: {
+          closes_at: string
+          eligible_count: number
+          session_id: number
+        }[]
+      }
+      reset_attendance_code: {
+        Args: { p_session_id: number }
+        Returns: undefined
       }
       open_attendance_session: {
         Args: { p_duration_minutes?: number; p_session_id: number }

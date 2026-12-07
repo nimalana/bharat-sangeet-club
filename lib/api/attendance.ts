@@ -63,16 +63,50 @@ export async function getMemberAttendance(memberId: string, sessionIds: number[]
 
 // ---------------------------------------------------------------- check-in and meetings
 
-/** A member checks in with the code an executive shows. */
-export async function checkInAttendance(code: string): Promise<void> {
+/**
+ * What check_in_attendance_v2 answers. A wrong code does not raise (the failure row has to commit so the attempts can be counted): it
+ * comes back as `ok: false` with a reason. A person who is not signed in, or not on the meeting's roster, is still a thrown ApiError.
+ */
+export type CheckInResult =
+  | { ok: true; session_id: number; title: string; status: "present" | "tardy"; minutes_late: number | null }
+  | { ok: false; reason: "invalid" | "throttled" | (string & {}); retry_after_seconds?: number };
+
+/** A member checks in with the code: from the QR link (the meeting is named) or typed (every open meeting they are on the roster of). */
+export async function checkInAttendance(code: string, sessionId?: number): Promise<CheckInResult> {
   const client = db();
-  must(await client.rpc("check_in_attendance", { p_code: code }));
+  const args = sessionId === undefined ? { p_code: code } : { p_code: code, p_session_id: sessionId };
+  return must(await client.rpc("check_in_attendance_v2", args)) as CheckInResult;
 }
 
-/** Opens check-in on a meeting. The answer carries the code (once: it is not stored in readable form). */
-export async function openAttendanceSession(sessionId: number, durationMinutes: number): Promise<RpcReturns<"open_attendance_session">> {
+/** What the Show check-in screen needs to turn the clock into the code (get_attendance_display; only while the meeting is open). */
+export type AttendanceDisplay = {
+  /** The meeting's secret, base64. Never shown: the screen turns it into a code every period. */
+  secret: string;
+  period_seconds: number;
+  digits: number;
+  /** The server's clock when it answered. */
+  server_now: string;
+  closes_at: string;
+  title: string;
+  /** The portal's address the QR link starts with. */
+  check_in_url_base: string;
+};
+
+export async function getAttendanceDisplay(sessionId: number): Promise<AttendanceDisplay> {
   const client = db();
-  return must(await client.rpc("open_attendance_session", { p_session_id: sessionId, p_duration_minutes: durationMinutes }));
+  return must(await client.rpc("get_attendance_display", { p_session_id: sessionId })) as AttendanceDisplay;
+}
+
+/** Replaces the meeting's secret (a screen was photographed or left unattended); every screen showing the old one must fetch again. */
+export async function resetAttendanceCode(sessionId: number): Promise<void> {
+  const client = db();
+  must(await client.rpc("reset_attendance_code", { p_session_id: sessionId }));
+}
+
+/** Opens check-in on a meeting. The answer carries no code: the officer's screen draws it from the secret (getAttendanceDisplay). */
+export async function openAttendanceSession(sessionId: number, durationMinutes: number): Promise<RpcReturns<"open_attendance_session_v2">> {
+  const client = db();
+  return must(await client.rpc("open_attendance_session_v2", { p_session_id: sessionId, p_duration_minutes: durationMinutes }));
 }
 
 /** `subgroupId` is null for a club-wide meeting. */

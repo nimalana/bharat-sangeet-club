@@ -59,3 +59,7 @@ npm run report:bundle -- --compare docs/bundle-baseline.json --max-growth-kb 2 -
 CI runs the compare after the build (job `app`). A refactor step that makes a route larger fails there; if the growth is
 intended (new feature code), regenerate the baseline in the same pull request with `--json docs/bundle-baseline.json` and say why.
 A step that makes a route smaller passes; lower the baseline when it is merged so that the gain cannot be given back unnoticed.
+
+## Check-in screens (attendance plan, chunk G)
+
+The link card, the Show check-in screen's data hook and the live meeting card's new buttons took `/` to 270.9 kB gzip first load (+0.9 from 270.0, inside the 5 kB rule; CSS 22.8 kB gzip). The QR encoder (`qrcode-generator`, MIT, no dependencies) and the display's drawing code are one lazy chunk of about 7.5 kB gzip, loaded only when an executive opens Show check-in. Measured with `npm run build` and `node scripts/bundle-report.mjs` at `37bee4c` plus this change.

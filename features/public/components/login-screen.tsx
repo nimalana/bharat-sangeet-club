@@ -5,6 +5,13 @@ import { publicSiteAvailable, signInWithGoogle as startGoogleSignIn } from "../.
 import { ApiError } from "../../../lib/errors";
 import { heroPhotos } from "../hero-photos";
 
+// Where Google sends the person back to: the portal, or, for someone who scanned a check-in QR code before signing in, the Attendance
+// page with the link still in the address. By then the code has usually expired; the page then says to scan the screen again.
+function returnAddress() {
+  const checkin = new URLSearchParams(window.location.search).get("checkin");
+  return checkin ? `${window.location.origin}/?${new URLSearchParams({ page: "attendance", checkin })}` : window.location.origin;
+}
+
 export function LoginScreen({ onBack }: { onBack: () => void }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [sending, setSending] = useState(false);
@@ -15,7 +22,7 @@ export function LoginScreen({ onBack }: { onBack: () => void }) {
     setSending(true);
     setErrorMessage("");
     try {
-      await startGoogleSignIn(window.location.origin);
+      await startGoogleSignIn(returnAddress());
     } catch (error) {
       // Supabase answering with an error is shown; anything else is not this screen's to hide.
       if (!(error instanceof ApiError)) throw error;

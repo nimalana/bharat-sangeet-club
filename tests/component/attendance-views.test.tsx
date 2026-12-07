@@ -91,7 +91,7 @@ describe("the check-in card", () => {
   it("asks for 6 to 8 characters, and while a check-in is on its way the button says so and is off", async () => {
     const slow = deferred();
     scriptOverview({ sessions: [session(1)] });
-    fake.rpc("check_in_attendance").reply(slow.reply);
+    fake.rpc("check_in_attendance_v2").reply(slow.reply);
     renderAttendance({ role: "member" });
     const input = await screen.findByLabelText("Attendance code");
     expect(input).toHaveAttribute("minlength", "6");
@@ -624,8 +624,8 @@ describe("the new meeting form", () => {
     const form = await open();
     expect(within(form).getByLabelText("Audience")).toHaveValue("club");
     expect(optionTexts(within(form).getByLabelText("Audience"))).toEqual(["Club-wide · General Body Meeting", "Hindustani Vocal · Subgroup rehearsal"]);
-    expect(within(form).getByLabelText("Code duration")).toHaveValue("60");
-    expect(optionTexts(within(form).getByLabelText("Code duration"))).toEqual(["15 minutes", "30 minutes", "1 hour", "2 hours"]);
+    expect(within(form).getByLabelText("Check-in open for")).toHaveValue("60");
+    expect(optionTexts(within(form).getByLabelText("Check-in open for"))).toEqual(["15 minutes", "30 minutes", "1 hour", "2 hours"]);
     expect(within(form).getByLabelText("Open check-in immediately")).toBeChecked();
     expect((within(form).getByLabelText("Meeting date and time") as HTMLInputElement).value).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/);
   });

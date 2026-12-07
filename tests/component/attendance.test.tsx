@@ -26,7 +26,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { describe, expect, it, vi } from "vitest";
 import { AttendancePage } from "../../features/attendance/components/attendance-page";
 import { setCacheOwner } from "../../lib/cache";
-import { advance, flush, notifySpy, userOf } from "../support/helpers";
+import { CHECKED_IN, advance, flush, notifySpy, userOf } from "../support/helpers";
 import { deferred, fail, fake, ok, rejects, type Call } from "../support/fake-supabase";
 import { installFakeXhr } from "../support/fake-xhr";
 
@@ -342,21 +342,13 @@ describe("the roster is read again after anything that changes it", () => {
   }
 
   it("opening check-in, when the answer carries a code: the code is shown and the roster is read again", async () => {
-    fake.rpc("open_attendance_session").reply(ok([{ check_in_code: "123456" }]));
+    fake.rpc("open_attendance_session_v2").reply(ok([{ check_in_code: "123456" }]));
     const { notify } = await onDraftMeeting();
     fireEvent.click(screen.getByRole("button", { name: "Open check-in" }));
     await waitFor(() => expect(rosterCalls()).toHaveLength(2));
-    expect(fake.rpc("open_attendance_session").calls[0].payload).toEqual({ p_session_id: 5, p_duration_minutes: 60 });
+    expect(fake.rpc("open_attendance_session_v2").calls[0].payload).toEqual({ p_session_id: 5, p_duration_minutes: 60 });
     expect(notify.find("Check-in is open")).toBeTruthy();
     await waitFor(() => expect(overviewCalls().length).toBeGreaterThanOrEqual(2));
-  });
-
-  it("opening check-in, when the answer carries no code: the person is told, and the roster is still read again", async () => {
-    fake.rpc("open_attendance_session").reply(ok([{}]));
-    const { notify } = await onDraftMeeting();
-    fireEvent.click(screen.getByRole("button", { name: "Open check-in" }));
-    await waitFor(() => expect(rosterCalls()).toHaveLength(2));
-    expect(notify.find(/no sign-in code was returned/).tone).toBe("error");
   });
 
   it("a mark: the overview and the roster are read again", async () => {
@@ -503,19 +495,19 @@ describe("creating a meeting and rotating the code", () => {
   it("a club-wide meeting with check-in opened at once: created, then opened for the length chosen", async () => {
     scriptOverview({ sessions: [] });
     fake.rpc("create_attendance_session").reply(ok([{ id: 9 }]));
-    fake.rpc("open_attendance_session").reply(ok([{ check_in_code: "654321" }]));
+    fake.rpc("open_attendance_session_v2").reply(ok([{ check_in_code: "654321" }]));
     const { notify } = renderAttendance();
     fireEvent.click(await screen.findByRole("button", { name: "＋ New meeting" }));
     const form = screen.getByRole("button", { name: "Create meeting" }).closest("form")!;
     fireEvent.change(within(form).getByLabelText("Meeting date and time"), { target: { value: "2026-11-02T18:30" } });
-    fireEvent.change(within(form).getByLabelText("Code duration"), { target: { value: "30" } });
+    fireEvent.change(within(form).getByLabelText("Check-in open for"), { target: { value: "30" } });
     fireEvent.submit(form);
     await waitFor(() => expect(notify.find("Meeting created")).toBeTruthy());
     const created = fake.rpc("create_attendance_session").calls[0].payload as Record<string, unknown>;
     expect(created).toMatchObject({ p_scope: "club", p_subgroup_id: null, p_title: "General Body Meeting" });
     expect(new Date(created.p_starts_at as string).getTime()).toBe(new Date("2026-11-02T18:30").getTime());
-    expect(fake.rpc("open_attendance_session").calls[0].payload).toEqual({ p_session_id: 9, p_duration_minutes: 30 });
-    expect(fake.rpc("create_attendance_session").calls[0].seq).toBeLessThan(fake.rpc("open_attendance_session").calls[0].seq);
+    expect(fake.rpc("open_attendance_session_v2").calls[0].payload).toEqual({ p_session_id: 9, p_duration_minutes: 30 });
+    expect(fake.rpc("create_attendance_session").calls[0].seq).toBeLessThan(fake.rpc("open_attendance_session_v2").calls[0].seq);
   });
 
   it("a subgroup rehearsal is named after the group", async () => {
@@ -529,7 +521,7 @@ describe("creating a meeting and rotating the code", () => {
     fireEvent.submit(form);
     await waitFor(() => expect(rpcCount("create_attendance_session")).toBe(1));
     expect(fake.rpc("create_attendance_session").calls[0].payload).toMatchObject({ p_scope: "subgroup", p_subgroup_id: 7, p_title: "Hindustani Vocal rehearsal" });
-    expect(rpcCount("open_attendance_session")).toBe(0);
+    expect(rpcCount("open_attendance_session_v2")).toBe(0);
   });
 
   it("a double submit of the new-meeting form creates one meeting", async () => {
@@ -657,15 +649,15 @@ describe("a member", () => {
 
   it("checks in with the code typed: spaces dropped, upper case; a refusal is shown on the form", async () => {
     scriptOverview({ sessions: [session(1)] });
-    fake.rpc("check_in_attendance").replyOnce(fail("That code has expired")).reply(ok(null));
+    fake.rpc("check_in_attendance_v2").replyOnce(fail("That code has expired")).reply(ok(CHECKED_IN));
     const { notify } = renderAttendance({ role: "member" });
     const input = await screen.findByLabelText("Attendance code");
     fireEvent.change(input, { target: { value: "12 34 56" } });
     fireEvent.submit(input.closest("form")!);
     expect(await screen.findByText("That code has expired")).toBeInTheDocument();
-    expect(fake.rpc("check_in_attendance").calls[0].payload).toEqual({ p_code: "123456" });
+    expect(fake.rpc("check_in_attendance_v2").calls[0].payload).toEqual({ p_code: "123456" });
     fireEvent.submit(input.closest("form")!);
-    expect(await screen.findByText("You are checked in. Your attendance is confirmed.")).toBeInTheDocument();
+    expect(await screen.findByText("Attendance confirmed for General Body Meeting. On time.")).toBeInTheDocument();
     expect(notify.find("Attendance confirmed")).toBeTruthy();
   });
 
@@ -790,7 +782,7 @@ describe("a failure that shows the database's own sentence is announced as an er
   it("opening check-in", async () => {
     scriptOverview({ sessions: [session(5, { status: "draft" })] });
     fake.rpc("get_attendance_roster").reply(ok(roster(5)));
-    fake.rpc("open_attendance_session").reply(cheerful());
+    fake.rpc("open_attendance_session_v2").reply(cheerful());
     const { notify } = renderAttendance({ tab: "meetings" });
     fireEvent.click(await screen.findByRole("button", { name: "Open check-in" }));
     await waitFor(() => expect(toneOfSentence(notify)).toEqual(["error"]));

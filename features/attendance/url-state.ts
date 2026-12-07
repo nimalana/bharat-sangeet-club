@@ -29,3 +29,16 @@ export function serializeScope(scope: ScopeFilter | null): string {
 export function parseTerm(raw: string): string | undefined {
   return raw === "all" || /^\d{4}-(spring|fall)$/.test(raw) ? raw : undefined;
 }
+
+/** What the QR link carries: `?checkin=<meeting number>-<6 digit code>`, e.g. `14-482913`. Anything else (a letter, 5 or 7 digits, `0-…`, a huge number) is not a link. */
+export function parseCheckinLink(raw: string): { sessionId: number; code: string } | undefined {
+  const match = /^([1-9]\d{0,15})-(\d{6})$/.exec(raw);
+  if (!match) return undefined;
+  const sessionId = Number(match[1]);
+  return Number.isSafeInteger(sessionId) ? { sessionId, code: match[2] } : undefined;
+}
+
+/** The address a QR code points at: the portal's attendance page with the meeting and the code filled in. */
+export function checkinLinkUrl(origin: string, sessionId: number, code: string): string {
+  return `${origin}/?page=attendance&checkin=${sessionId}-${code}`;
+}
