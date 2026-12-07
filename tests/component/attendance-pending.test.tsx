@@ -50,14 +50,14 @@ describe("a double press sends one request", () => {
   it("a member's check-in", async () => {
     const slow = deferred();
     scriptOverview({ sessions: [session(1)] });
-    fake.rpc("check_in_attendance").reply(slow.reply);
+    fake.rpc("check_in_attendance_v2").reply(slow.reply);
     renderAttendance({ role: "member" });
     const input = await screen.findByLabelText("Attendance code");
     fireEvent.change(input, { target: { value: "123456" } });
     submitTwice(formOf(input));
     expect(await screen.findByRole("button", { name: "Checking…" })).toHaveAttribute("aria-busy", "true");
     await finish(slow);
-    expect(count("check_in_attendance")).toBe(1);
+    expect(count("check_in_attendance_v2")).toBe(1);
   });
 
   it("rotating the code", async () => {
@@ -80,14 +80,14 @@ describe("a double press sends one request", () => {
     const slow = deferred();
     scriptOverview({ sessions: [session(5, { status: "draft" })] });
     fake.rpc("get_attendance_roster").reply(ok({ session_id: 5, version: "r1", rows: [] }));
-    fake.rpc("open_attendance_session").reply(slow.reply);
+    fake.rpc("open_attendance_session_v2").reply(slow.reply);
     renderAttendance({ tab: "meetings" });
     const open = await screen.findByRole("button", { name: "Open check-in" });
     clickTwice(open);
     await waitFor(() => expect(open).toBeDisabled());
     expect(open).toHaveAttribute("aria-busy", "true");
     await finish(slow, ok([{ check_in_code: "123456" }]));
-    expect(count("open_attendance_session")).toBe(1);
+    expect(count("open_attendance_session_v2")).toBe(1);
   });
 
   it("the absence form", async () => {

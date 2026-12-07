@@ -21,7 +21,9 @@ export type SessionLive = { roster_count: number; checked_in_count: number; vers
 
 // subgroup_name and live are added by the RPC; cancel_reason is not sent by every query.
 export type AttendanceSession = Pick<Tables<"attendance_sessions">, "id" | "scope" | "subgroup_id" | "title" | "starts_at" | "status" | "opened_at" | "closes_at" | "closed_at" | "canceled_at"
-  | "code_expires_at" | "created_at" | "counts_toward_metrics"> & Partial<Pick<Tables<"attendance_sessions">, "cancel_reason">> & { subgroup_name?: string | null; live?: SessionLive | null };
+  | "code_expires_at" | "created_at" | "counts_toward_metrics"> & Partial<Pick<Tables<"attendance_sessions">, "cancel_reason">> & { subgroup_name?: string | null; live?: SessionLive | null;
+  /** "rotating": the code changes every 30 seconds and is drawn by the Show check-in screen. "fixed" (or absent): a meeting opened with the old screen. Sent by chunk B's read functions. */
+  code_mode?: "fixed" | "rotating" };
 export type AttendanceRecord = Pick<Tables<"attendance_records">, "session_id" | "member_id" | "source" | "note" | "marked_at" | "minutes_late" | "unexcused_units"> & { status: RecordStatus };
 // reason_category is text with a CHECK constraint, so the generated type is `string`; the UI knows the values.
 export type Excuse = Pick<Tables<"attendance_excuses">, "id" | "session_id" | "member_id" | "reason" | "proof_path" | "notified_at" | "status" | "submitted_at" | "reviewed_at" | "review_note">
@@ -85,8 +87,10 @@ type PulseSession = {
   code_expires_at: string | null;
   live: SessionLive | null;
   my_record: AttendanceRecord | null;
+  /** Changes when an officer resets the meeting's code, so an open Show check-in screen fetches the new secret. */
+  code_version?: string | number | null;
 };
-export type Pulse = { sessions: PulseSession[]; pending_excuses: number | null; items_version?: string | null };
+export type Pulse = { sessions: PulseSession[]; pending_excuses: number | null; items_version?: string | null; /** The server's clock when it answered (the display re-reads its offset from it). */ server_now?: string };
 
 export const EMPTY_OVERVIEW: AttendanceOverview = {
   terms: [], term: null, view_term: "", summary_term: "", sessions: [], records: [], excuses: [], excuses_pending: 0, excuses_total: 0,

@@ -116,3 +116,15 @@ test("restricting performance eligibility needs a reason; reinstating or putting
   assert.equal(review.submitLabel, "Mark under review");
   assert.equal(review.fields[0].label, "Eligibility note (optional)");
 });
+
+test("check-in answers: on time, late by minutes, and why not", async () => {
+  const { checkInMessage } = await import("../features/attendance/display.ts");
+  assert.equal(checkInMessage({ ok: true, title: "GBM", status: "present", minutes_late: 0 }), "Attendance confirmed for GBM. On time.");
+  assert.equal(checkInMessage({ ok: true, title: "GBM", status: "tardy", minutes_late: 7 }), "Attendance confirmed for GBM. Late by 7 minutes.");
+  assert.equal(checkInMessage({ ok: true, title: "GBM", status: "tardy", minutes_late: 1 }), "Attendance confirmed for GBM. Late by 1 minute.");
+  assert.equal(checkInMessage({ ok: false, reason: "invalid" }, "link"), "That code has expired. Scan the screen again.");
+  assert.match(checkInMessage({ ok: false, reason: "invalid" }, "typed"), /did not work/);
+  assert.equal(checkInMessage({ ok: false, reason: "throttled", retry_after_seconds: 230 }), "Too many wrong codes. Try again in 4 minutes or ask an officer.");
+  assert.equal(checkInMessage({ ok: false, reason: "throttled", retry_after_seconds: 5 }), "Too many wrong codes. Try again in 1 minute or ask an officer.");
+  assert.equal(checkInMessage({ ok: false, reason: "something_new" }), "Check-in did not go through. Ask an officer.");
+});
