@@ -5,7 +5,7 @@ import { SectionBoundary } from "../../../components/ui/section-boundary";
 import { ToastViewport, useToast } from "../../../components/ui/toast";
 import { isSupabaseConfigured } from "../../../lib/api/auth";
 import { SAVED_SESSION_ATTRIBUTE } from "../saved-session";
-import { canManageClub } from "../../../lib/permissions";
+import { canManageClub, isAdmin } from "../../../lib/permissions";
 import type { PublicConcert } from "../../../lib/public-concerts";
 import { SECTION_LABELS, resolveSection } from "../../../lib/sections";
 import { AdminPage } from "../../admin/components/admin-page";
@@ -87,7 +87,7 @@ export function Portal({ publicConcerts = null }: { publicConcerts?: PublicConce
 
         {shown === "groups" && <SubgroupSpaces user={user} role={role} onGroupsChanged={loadWorkspaces} onOpenAttendance={nav.openAttendanceFor} onOpenRecordings={nav.openRecordingsFor} onOpenResources={nav.openResourcesFor} renderGroupTab={renderGroupTab} />}
 
-        {shown === "signups" && <SignupRequestsPage onCount={setPendingSignups} />}
+        {shown === "signups" && <SignupRequestsPage onCount={setPendingSignups} canDelete={isAdmin(role)} />}
 
         {shown === "admin" && <AdminPage user={user} groups={groups} onPendingSignups={setPendingSignups} />}
 
@@ -108,7 +108,7 @@ export function Portal({ publicConcerts = null }: { publicConcerts?: PublicConce
       <PortalFooter />
       {showUpload && <ArchiveModal user={user} onClose={() => setShowUpload(false)} onSaved={() => { setShowUpload(false); loadData(); notify("Saved to the club archive"); }} />}
       {profileStep.profile && <SectionBoundary key="profile-step"><CompleteProfileDialog user={user} profile={profileStep.profile} onSkip={profileStep.skip} onSaved={(fullName) => { if (fullName) setName(fullName); profileStep.saved(); }} /></SectionBoundary>}
-      {showProfile && <SectionBoundary key="own-profile"><OwnProfileDialog user={user} onClose={() => setShowProfile(false)} onSaved={(fullName) => { if (fullName) setName(fullName); }} /></SectionBoundary>}
+      {showProfile && <SectionBoundary key="own-profile"><OwnProfileDialog user={user} onClose={() => setShowProfile(false)} onSaved={(fullName) => { if (fullName) setName(fullName); }} onAccountDeleted={() => setShowProfile(false)} /></SectionBoundary>}
       {(calendar.adding || calendar.editing) && <SectionBoundary key="calendar-dialogs"><CalendarDialogs user={user} groups={groups} calendar={calendar} onChanged={loadData} /></SectionBoundary>}
       <ToastViewport />
     </main>

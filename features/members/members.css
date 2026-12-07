@@ -36,3 +36,6 @@
 .roster-skeleton-title{height:150px;margin-bottom:34px}
 .roster-skeleton-toolbar{height:50px;margin-bottom:34px}
 .member-skeleton{min-height:270px}
+/* "Delete my account" under the profile form: set apart by a line, quiet until it is wanted. */
+.profile-danger{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.profile-danger p{margin:0;color:#4f5f6b;font-size:13px;line-height:1.5}

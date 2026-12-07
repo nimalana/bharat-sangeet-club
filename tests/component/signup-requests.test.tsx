@@ -233,7 +233,7 @@ describe("the Admin page", () => {
   });
 });
 
-describe("Delete on a declined sign-up (the Admin page: administrators only)", () => {
+describe("Delete on a declined sign-up (the Admin page: administrators only; the same Delete is on every row)", () => {
   async function renderPanel(canDelete: boolean) {
     fake.rpc("list_pending_members").reply(ok([declined("u-3", "Dev Nair")]));
     render(<SignupRequestsPanel canDelete={canDelete} />);
@@ -242,19 +242,19 @@ describe("Delete on a declined sign-up (the Admin page: administrators only)", (
 
   it("the executives' queue has no Delete", async () => {
     await openQueue([declined("u-3", "Dev Nair")]);
-    expect(screen.queryByRole("button", { name: "Delete Dev Nair's sign-up" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete Dev Nair" })).not.toBeInTheDocument();
   });
 
   it("asks first; Cancel sends nothing; confirming sends admin_delete_member, says so and reads the queue again", async () => {
     const notify = notifySpy();
     await renderPanel(true);
-    fireEvent.click(screen.getByRole("button", { name: "Delete Dev Nair's sign-up" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Dev Nair" }));
     fireEvent.click(within(await screen.findByRole("dialog", { name: "Delete Dev Nair's sign-up?" })).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(fake.rpc("admin_delete_member").calls).toHaveLength(0);
     fake.rpc("admin_delete_member").reply(ok(null));
     fake.rpc("list_pending_members").reply(ok([]));
-    fireEvent.click(screen.getByRole("button", { name: "Delete Dev Nair's sign-up" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Dev Nair" }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete sign-up" }));
     await waitFor(() => expect(notify.find("Dev Nair's sign-up was deleted")).toBeTruthy());
     expect(fake.rpc("admin_delete_member").calls[0].payload).toEqual({ p_target_id: "u-3" });
@@ -266,7 +266,7 @@ describe("Delete on a declined sign-up (the Admin page: administrators only)", (
     const notify = notifySpy();
     await renderPanel(true);
     fake.rpc("admin_delete_member").reply(fail("Only administrators can remove members"));
-    fireEvent.click(screen.getByRole("button", { name: "Delete Dev Nair's sign-up" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Dev Nair" }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete sign-up" }));
     await waitFor(() => expect(notify.find(/Only administrators can remove members/).tone).toBe("error"));
     expect(notify.messages()).not.toContain("Dev Nair's sign-up was deleted");

@@ -339,6 +339,24 @@ begin
     call_sql := format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]''::jsonb) from (select * from %I.%I(%s)) x', f.schema, f.name, arg_list);
     for o in select * from test.gate_accounts where kind in ('pending', 'rejected', 'deactivated') order by kind loop
       exercised := exercised + 1;
+      -- The one change a pending account may make: withdrawing its own sign-up (delete_own_account, 20261206220000).
+      -- It must remove that account and nothing is kept of it here: the call runs in a block that is rolled back, so
+      -- the account is still there for the functions after it. What it may and may not do is 79_self_service_account.test.sql.
+      if f.compact = 'public.delete_own_account()' and o.kind = 'pending' then
+        begin
+          perform test.login(o.id);
+          execute call_sql into answer;
+          perform test.logout();
+          if exists (select 1 from public.profiles where id = o.id) then
+            problems := problems || 'delete_own_account() did not withdraw the pending sign-up';
+          end if;
+          raise exception 'test: undo the withdrawal';
+        exception when others then
+          if sqlerrm <> 'test: undo the withdrawal' then problems := problems || ('delete_own_account() refused a pending sign-up: ' || sqlerrm); end if;
+        end;
+        perform test.logout();
+        continue;
+      end if;
       before_fp := test.fingerprint();
       answer := null;
       perform test.login(o.id);

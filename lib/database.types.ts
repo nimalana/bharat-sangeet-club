@@ -1650,6 +1650,7 @@ export type Database = {
         Args: { p_session_id: number }
         Returns: undefined
       }
+      delete_own_account: { Args: never; Returns: undefined }
       delete_subgroup: {
         Args: { p_subgroup_id: number }
         Returns: undefined
