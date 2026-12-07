@@ -45,7 +45,7 @@ begin
   perform public.set_attendance_status(v_s4, v_member, 'present', '', 0);
   assert (select status from public.attendance_remediations where session_id = v_s4 and member_id = v_member) = 'waived';
   perform public.set_attendance_status(v_s4, v_member, 'excused', '', 0);
-  assert (select status from public.attendance_remediations where session_id = v_s4 and member_id = v_member) = 'pending', 'excused reopens it too';
+  assert (select status from public.attendance_remediations where session_id = v_s4 and member_id = v_member) = 'waived', 'excused needs no follow-up (20261208010000), so it stays waived';
   -- present again, then a tardy that no longer counts: stays waived.
   perform public.set_attendance_status(v_s4, v_member, 'present', '', 0);
   perform public.set_attendance_status(v_s4, v_member, 'tardy', '', 5);
@@ -108,8 +108,9 @@ begin
   select array_agg(r.unexcused_units order by s.starts_at) into units
   from public.attendance_records r join public.attendance_sessions s on s.id = r.session_id
   where r.member_id = v_other and s.id in (v_s1, v_s2, v_s3, v_s4, v_s5, v_s6);
-  assert units = array[1, 1, 0, 0, 0, 1]::numeric[], 'setup: out-of-order entry carries units on meetings 1, 2 and 6: ' || units::text;
-  assert (select count(*) from public.attendance_remediations where member_id = v_other and status = 'pending' and session_id in (v_s1, v_s2, v_s3, v_s4, v_s5, v_s6)) = 3, 'setup: three pending remediations';
+  -- Since 20261208010000 the units follow meeting dates whatever the entry order.
+  assert units = array[0, 0, 0, 1, 1, 1]::numeric[], 'setup: units sit on the 4th, 5th and 6th by date: ' || units::text;
+  assert (select count(*) from public.attendance_remediations where member_id = v_other and status = 'pending' and session_id in (v_s1, v_s2, v_s3, v_s4, v_s5, v_s6)) = 3, 'setup: three pending remediations, on the three that carry units';
 
   -- Clear the last meeting's mark: five tardies, two units, on meetings 4 and 5.
   perform test.login(v_exec);
@@ -122,7 +123,8 @@ begin
   assert (select sum(unexcused_units) from public.attendance_records r join public.attendance_sessions s on s.id = r.session_id where r.member_id = v_other and s.id in (v_s1, v_s2, v_s3, v_s4, v_s5)) = 2, 'total 2';
   assert (select count(*) from public.attendance_remediations where member_id = v_other and status = 'pending' and session_id in (v_s1, v_s2, v_s3, v_s4, v_s5, v_s6)) = 2, 'two pending remediations';
   assert (select count(*) from public.attendance_remediations where member_id = v_other and status = 'pending' and session_id in (v_s4, v_s5)) = 2, 'on the two that carry units';
-  assert (select count(*) from public.attendance_remediations where member_id = v_other and status = 'waived' and session_id in (v_s1, v_s2)) = 2, 'the earlier ones are waived';
+  assert not exists (select 1 from public.attendance_remediations where member_id = v_other and session_id in (v_s1, v_s2)), 'the earlier ones never had one';
+  assert not exists (select 1 from public.attendance_remediations where session_id = v_s6 and member_id = v_other and status = 'pending'), 'the cleared sixth has no open item';
 
   -- Clear a mark that carried no unit: still the right total.
   perform test.login(v_exec);
