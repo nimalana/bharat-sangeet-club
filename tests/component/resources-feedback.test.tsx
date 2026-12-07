@@ -59,7 +59,12 @@ function renderLibrary(options: Options = {}) {
   return { notify, ...view };
 }
 const listReads = () => fake.from("resources", "select").calls.filter((call) => call.used("range"));
-const rowButton = (title: string) => screen.findByRole("button", { name: new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) });
+// The row's own button (the "Manage …" button beside a row the person manages also carries the title, and is left out).
+const rowButton = async (title: string) => {
+  const rows = (await screen.findAllByRole("button", { name: new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) })).filter((button) => !/^Manage /.test(button.getAttribute("aria-label") ?? ""));
+  if (rows.length !== 1) throw new Error(`expected one row button named ${title}, found ${rows.length}`);
+  return rows[0];
+};
 const SEARCH = "Search title, filename, or description";
 
 function fileAt(name: string, size = 10, type = "application/pdf") { return new File(["x".repeat(size)], name, { type }); }

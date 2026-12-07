@@ -418,6 +418,7 @@ public.create_attendance_session(p_scope text, p_subgroup_id bigint, p_title tex
 public.create_subgroup(subgroup_name text, subgroup_description text, subgroup_mode subgroup_enrollment_mode)  definer
 public.delete_attendance_session(p_session_id bigint)  definer
 public.delete_own_account()  definer
+public.delete_resource_tree(p_resource_id bigint)  definer
 public.delete_subgroup(p_subgroup_id bigint)  definer
 public.get_attendance_overview(p_scope text, p_subgroup_id bigint, p_term_key text, p_since timestamp with time zone, p_list_limit integer)  invoker
 public.get_attendance_pulse(p_scope text, p_subgroup_id bigint, p_term_key text, p_since timestamp with time zone)  invoker
@@ -427,7 +428,9 @@ public.get_portal_bootstrap()  invoker
 public.leave_subgroup(p_subgroup_id bigint)  definer
 public.list_content_audit(p_limit integer, p_before bigint, p_entity_type text)  invoker
 public.list_pending_members()  invoker
+public.list_resource_tree_files(p_resource_id bigint)  definer
 public.list_subgroup_roster(p_subgroup_id bigint)  invoker
+public.move_resource(p_resource_id bigint, p_new_parent_id bigint, p_subgroup_id bigint)  definer
 public.open_attendance_session(p_session_id bigint, p_duration_minutes integer)  definer
 public.remove_subgroup_member(p_subgroup_id bigint, p_member_id uuid)  definer
 public.rename_attendance_session(p_session_id bigint, p_title text)  definer

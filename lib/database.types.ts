@@ -1656,6 +1656,7 @@ export type Database = {
         Returns: undefined
       }
       delete_own_account: { Args: never; Returns: undefined }
+      delete_resource_tree: { Args: { p_resource_id: number }; Returns: number }
       delete_subgroup: {
         Args: { p_subgroup_id: number }
         Returns: undefined
@@ -1734,6 +1735,14 @@ export type Database = {
           status: string
         }[]
       }
+      list_resource_tree_files: {
+        Args: { p_resource_id: number }
+        Returns: {
+          id: number
+          storage_bucket: string
+          storage_path: string
+        }[]
+      }
       list_subgroup_roster: {
         Args: { p_subgroup_id: number }
         Returns: {
@@ -1761,6 +1770,14 @@ export type Database = {
       reset_attendance_code: {
         Args: { p_session_id: number }
         Returns: undefined
+      }
+      move_resource: {
+        Args: {
+          p_new_parent_id?: number
+          p_resource_id: number
+          p_subgroup_id?: number
+        }
+        Returns: number
       }
       open_attendance_session: {
         Args: { p_duration_minutes?: number; p_session_id: number }
