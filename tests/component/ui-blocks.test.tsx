@@ -17,7 +17,7 @@ describe("PageTitle", () => {
       .toBe('<div class="page-title"><p class="eyebrow">CLUB ROSTER</p><h1>Member roster</h1><p>Find the people.</p></div>');
   });
 
-  it.each(["Photo archive", "Club finances", "Club control center"])("%s is marked Club-wide without being told", (title) => {
+  it.each(["Photo archive", "Club control center", "Sign-up requests"])("%s is marked Club-wide without being told", (title) => {
     expect(html(<PageTitle eyebrow="E" title={title} text="T" />))
       .toBe(`<div class="page-title"><span class="scope-badge">Club-wide</span><p class="eyebrow">E</p><h1>${title}</h1><p>T</p></div>`);
   });
@@ -25,7 +25,7 @@ describe("PageTitle", () => {
   it("another title has no badge, a given scope is shown as given, and it wins over the title's own", () => {
     expect(html(<PageTitle eyebrow="E" title="Important dates" text="T" />)).not.toContain("scope-badge");
     expect(html(<PageTitle eyebrow="E" title="Annual plan" text="T" scope="Subgroup" />)).toContain('<span class="scope-badge">Subgroup</span>');
-    expect(html(<PageTitle eyebrow="E" title="Club finances" text="T" scope="Subgroup" />)).toContain('<span class="scope-badge">Subgroup</span>');
+    expect(html(<PageTitle eyebrow="E" title="Club control center" text="T" scope="Subgroup" />)).toContain('<span class="scope-badge">Subgroup</span>');
   });
 
   it("a title that only contains a club-wide title is not club-wide", () => {
@@ -33,7 +33,7 @@ describe("PageTitle", () => {
   });
 });
 
-// The markup the screens wrote by hand (portal.tsx EmptyState, finance.tsx FinanceEmpty), as the oracle.
+// The markup the screens wrote by hand (portal.tsx EmptyState), as the oracle.
 const oldEmpty = (className: string, title: string, text: string) => <div className={className}><img className="brand-mark" src="/unc-bharat-sangeet-logo.jpg" alt="" /><h3>{title}</h3><p>{text}</p></div>;
 
 describe("EmptyState", () => {
@@ -45,10 +45,10 @@ describe("EmptyState", () => {
     expect(markup).toContain('<h3>Nothing yet</h3><p>Come back later.</p>');
   });
 
-  it("takes the class of another look (the finance screen's)", () => {
-    const markup = html(<EmptyState className="finance-empty" title="No payments yet" text="Income will appear here." />);
-    expect(markup).toBe(html(oldEmpty("finance-empty", "No payments yet", "Income will appear here.")));
-    expect(markup).toContain('<div class="finance-empty">');
+  it("takes the class of another look", () => {
+    const markup = html(<EmptyState className="workspace-empty" title="No meetings yet" text="Meetings will appear here." />);
+    expect(markup).toBe(html(oldEmpty("workspace-empty", "No meetings yet", "Meetings will appear here.")));
+    expect(markup).toContain('<div class="workspace-empty">');
   });
 });
 

@@ -67,7 +67,7 @@ Each has a recommendation and what it costs. The people who built the site canno
 | policy "Admins view audit log" on `admin_audit_log` | `20260812000000_admin_console.sql` | Reads the administrators' audit trail |
 | policy "Admins read deactivation records" on `member_deactivations` | `20261127041000_deactivation_record_admin_only.sql` | Reads why somebody was deactivated |
 
-The latest definition of each function is the one in the newest file listed; the new migration restates it with the one condition changed. **Not touched:** `private.is_admin()` itself (leave it as it is, so every other use keeps working), `private.is_executive()` (executives, including approving sign-ups and all the finance work, never need the second factor: an executive is not asked for a code and loses nothing), and the guard on `profiles.role` and `profiles.status`.
+The latest definition of each function is the one in the newest file listed; the new migration restates it with the one condition changed. **Not touched:** `private.is_admin()` itself (leave it as it is, so every other use keeps working), `private.is_executive()` (executives, including approving sign-ups, never need the second factor: an executive is not asked for a code and loses nothing), and the guard on `profiles.role` and `profiles.status`.
 
 **How the condition is written.** A new helper next to `private.is_admin()` (call it the "administrator at assurance level 2" check) is true when the person is an active administrator and `auth.jwt()->>'aal'` equals `aal2`. The seven places above call it instead. In the policies it must be written as a sub-select (`(select ...)`), the way the other policies are since `20261127011000_rls_initplan.sql`, so it is evaluated once per statement. A refused call answers with a sentence the screen can show ("Confirm with your authenticator app to use the Admin pages") and a distinct error code, so the portal can send the person to the code prompt instead of showing a red box.
 
@@ -85,7 +85,7 @@ The latest definition of each function is the one in the newest file listed; the
 | An administrator loses the phone | Two factors per administrator (Supabase allows several; check the limit in the documentation), enrolled on two devices or one device and a password manager that stores the secret. Supabase does not issue recovery codes for authenticator factors |
 | The only administrator loses the phone | Break-glass, below. Hence: **always two active administrators**, each with two factors (`docs/RUNBOOK.md`, section 5) |
 | A refresh keeps the old token | A token's `aal` is a fixed claim until it is refreshed; after enrolling or removing a factor, sign out and in, or refresh the session |
-| A mistake in the helper locks out the administrator functions for everybody | Rollback, below. Only the Admin pages and the five functions are affected: members, executives, finance, attendance and the rest of the portal keep working, because they do not call the administrator check |
+| A mistake in the helper locks out the administrator functions for everybody | Rollback, below. Only the Admin pages and the five functions are affected: members, executives, attendance and the rest of the portal keep working, because they do not call the administrator check |
 
 **Rollback.** One migration, written ahead of time and kept next to the first one: it restates the seven places with their current definition (the files listed above are the exact text), calling `private.is_admin()` again. Apply it in the SQL editor if the new check refuses someone it should not. It loses no data and changes no row. The helper can stay in place unused or be dropped.
 
@@ -187,7 +187,7 @@ In Google Cloud (the OAuth client the Supabase Google provider uses; the Supabas
 | Pro | A daily backup, kept for 7 days | An add-on, retention 7 to 28 days; needs a minimum compute size |
 | Team and above | Daily, kept longer | Add-on |
 
-**What none of them cover.** Database backups hold the rows, including the *list* of files in Storage, but **not the files**. Recordings, receipts, PDFs and notation are only in the buckets. A lost project or a deleted bucket loses them even with a perfect database restore. If the club cares, the files need their own copy (Storage speaks an S3-compatible interface; a sync tool run on a schedule can copy it). This is not in the templates; it is a decision (the table at the top).
+**What none of them cover.** Database backups hold the rows, including the *list* of files in Storage, but **not the files**. Recordings, PDFs, notation and attendance excuse proof are only in the buckets. A lost project or a deleted bucket loses them even with a perfect database restore. If the club cares, the files need their own copy (Storage speaks an S3-compatible interface; a sync tool run on a schedule can copy it). This is not in the templates; it is a decision (the table at the top).
 
 **What to do.**
 

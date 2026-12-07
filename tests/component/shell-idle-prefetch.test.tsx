@@ -16,7 +16,7 @@ const probe = vi.hoisted(() => {
   /** Files whose fetch is still on its way: `arrive()` lets them come in. */
   const held = new Set<string>();
   const arrivals: (() => void)[] = [];
-  const names = ["attendance", "members", "calendar", "finance", "resources", "recordings", "clubArchive", "ownProfile", "completeProfile", "calendarDialogs"];
+  const names = ["attendance", "members", "calendar", "resources", "recordings", "clubArchive", "ownProfile", "completeProfile", "calendarDialogs"];
   // What a screen's file would hold: an empty module, except for the one a test draws (see "the lazy screens ask for their file through the same table").
   const modules: Record<string, unknown> = { members: { MembersPage: () => "The members page, as a stub" } };
   const arrive = () => { for (const resolve of arrivals.splice(0)) resolve(); };
@@ -45,7 +45,7 @@ const untilIdleIsAsked = () => waitFor(() => expect(slots.length).toBeGreaterTha
 async function untilQuiet() { while (slots.length) await idleMoment(); }
 const connection = (value: { saveData?: boolean; effectiveType?: string }) => Object.defineProperty(navigator, "connection", { value, configurable: true });
 
-const MEMBER_PLAN = ["calendar", "members", "attendance", "resources", "recordings", "finance", "ownProfile"];
+const MEMBER_PLAN = ["calendar", "members", "attendance", "resources", "recordings", "ownProfile"];
 const MANAGER_PLAN = [...MEMBER_PLAN, "calendarDialogs", "clubArchive"];
 
 beforeEach(() => {
@@ -264,13 +264,13 @@ describe("the first load", () => {
   it("the table names every file as a function with a literal path, which is what the bundler cuts into a file of its own", () => {
     const table = read("features/shell/screen-loaders.ts");
     const entries = [...table.matchAll(/^\s+\w+: \(\) => import\("(\.\.\/[^"]+)"\),$/gm)];
-    expect(entries).toHaveLength(10);
+    expect(entries).toHaveLength(9);
   });
 
   it("nothing but the table imports a lazy screen: the lazy wrappers and the prefetch go through it", () => {
     for (const file of ["features/shell/components/lazy-screens.tsx", "features/shell/hooks/use-idle-prefetch.ts"]) {
       expect(read(file), file).not.toMatch(/\bimport\(/);
-      expect(read(file), file).not.toMatch(/from "\.\.\/\.\.\/(attendance|members|calendar|finance|resources|recordings)\//);
+      expect(read(file), file).not.toMatch(/from "\.\.\/\.\.\/(attendance|members|calendar|resources|recordings)\//);
     }
   });
 });

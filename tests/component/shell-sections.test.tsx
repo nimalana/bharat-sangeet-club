@@ -1,7 +1,7 @@
 // Which screens the signed-in shell opens for which role, and what each role may manage.
 //
 // Replaces, from the old text tests:
-//  sections.test.mjs "the shell renders the finance screen from the shared rules"
+//  sections.test.mjs "the shell renders every screen from the shared rules"
 //    (the shell must render every section the rules allow, refuse the rest, keep no private copy of the menu)
 //    -> "every section a role may open is rendered ..." and "the navigation lists exactly what the rules allow".
 //  admin-permission-parity.test.mjs "admin-facing archive controls use the shared management capability"
@@ -33,7 +33,6 @@ const TITLE: Record<Section, (role: ClubRole) => RegExp | string> = {
   attendance: () => "Attendance",
   recordings: () => "Recordings",
   documents: () => "Resources",
-  finances: (role) => (role === "member" ? "My reimbursements" : "Club finances"),
   signups: () => "Sign-up requests",
   admin: () => "Club control center",
 };
@@ -66,14 +65,21 @@ describe("every section a role may open is rendered; the rest are refused", () =
     expect(await title("home", role)).toBeInTheDocument();
   });
 
-  it("an old link keeps working: ?page=gallery opens the library, ?page=meetings attendance, ?page=finance finances", async () => {
+  it("an old link keeps working: ?page=gallery opens the library, ?page=meetings attendance", async () => {
     expect(sectionFromSearch("?page=gallery")).toBe("documents");
     fake.rpc("get_attendance_overview").reply(ok({}));
-    for (const [alias, section] of [["gallery", "documents"], ["meetings", "attendance"], ["finance", "finances"]] as const) {
+    for (const [alias, section] of [["gallery", "documents"], ["meetings", "attendance"]] as const) {
       const view = openPortal({ role: "executive", page: alias });
       expect(await title(section, "executive")).toBeInTheDocument();
       view.unmount();
     }
+  });
+
+  it("a link to the removed finance screen opens the overview", async () => {
+    openPortal({ role: "executive", page: "finances" });
+    expect(await title("home", "executive")).toBeInTheDocument();
+    expect(screen.queryByText(/is not available to your account/)).not.toBeInTheDocument();
+    expect(within(screen.getByRole("navigation", { name: "Portal navigation" })).queryByRole("button", { name: "Finances" })).not.toBeInTheDocument();
   });
 });
 
@@ -171,7 +177,7 @@ describe("the single resources library (resource-links)", () => {
     openPortal({ role: "executive", page: "documents" });
     expect(await title("documents", "executive")).toBeInTheDocument();
     await waitFor(() => expect(fake.from("resources", "select").count).toBeGreaterThan(0));
-    for (const page of ["Overview", "Calendar", "Members", "Recordings", "Resources", "Finances"]) {
+    for (const page of ["Overview", "Calendar", "Members", "Recordings", "Resources"]) {
       fireEvent.click(within(screen.getByRole("navigation", { name: "Portal navigation" })).getByRole("button", { name: page }));
       await screen.findByRole("heading", { level: 1 });
     }

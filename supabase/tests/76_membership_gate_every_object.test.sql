@@ -137,9 +137,6 @@ declare
   overrides jsonb := jsonb_build_object(
     'admin_audit_log',       '{"action": "role_changed"}'::jsonb,
     'attendance_sessions',   '{"scope": "club"}'::jsonb,
-    'finance_documents',     '{"document_type": "receipt"}'::jsonb,
-    'finance_expenses',      '{"paid_by": "club"}'::jsonb,
-    'finance_payments',      '{"direction": "inflow", "purpose": "income"}'::jsonb,
     'recording_notes',       '{"note_type": "text"}'::jsonb,
     'resource_links',        '{"url": "https://example.org/sample"}'::jsonb,
     'signup_reviews',        '{"decision": "approved"}'::jsonb);
@@ -223,7 +220,7 @@ begin
     execute format('select count(*) from %s', r.rel) into seen;
     assert seen = total, r.name || ' lost or gained rows during the probes';
   end loop;
-  assert tables >= 35, 'the loop saw only ' || tables || ' tables';
+  assert tables >= 25, 'the loop saw only ' || tables || ' tables';  -- 25 since the finance tables were removed
 end $$;
 
 -- ---------------------------------------------------------------------------
@@ -260,7 +257,7 @@ begin
     assert test.error_as(v_admin, format('insert into storage.objects (bucket_id, name, owner_id) values (%L, %L, %L)', b.id, v_admin || '/ctl-' || b.id || '.bin', v_admin::text)) is null,
       b.id || ': the active control cannot upload to the opened-up bucket';
   end loop;
-  assert buckets >= 6, 'the loop saw only ' || buckets || ' buckets';
+  assert buckets >= 5, 'the loop saw only ' || buckets || ' buckets';  -- 5 since finance-private was removed
 end $$;
 
 -- ---------------------------------------------------------------------------
@@ -271,11 +268,6 @@ insert into test.gate_ids
 select k, v from (values
   ('session',       (select id::text from public.attendance_sessions limit 1)),
   ('subgroup',      (select id::text from public.subgroups limit 1)),
-  ('expense',       (select id::text from public.finance_expenses limit 1)),
-  ('claim',         (select id::text from public.funding_claims limit 1)),
-  ('reimbursement', (select id::text from public.personal_reimbursements limit 1)),
-  ('payment',       (select id::text from public.finance_payments limit 1)),
-  ('document',      (select id::text from public.finance_documents limit 1)),
   ('resource',      (select id::text from public.resources limit 1)),
   ('excuse',        (select id::text from public.attendance_excuses limit 1)),
   ('remediation',   (select id::text from public.attendance_remediations limit 1)),
@@ -290,11 +282,6 @@ begin
     want := case
       when p_name like '%session_id' then 'session'
       when p_name like '%subgroup_id' then 'subgroup'
-      when p_name like '%expense_id' then 'expense'
-      when p_name like '%claim_id' then 'claim'
-      when p_name like '%reimbursement_id' then 'reimbursement'
-      when p_name like '%payment_id' then 'payment'
-      when p_name like '%document_id' then 'document'
       when p_name like '%resource_id' then 'resource'
       when p_name like '%excuse_id' then 'excuse'
       when p_name like '%remediation_id' then 'remediation'
@@ -330,7 +317,6 @@ declare
     'public.get_attendance_roster(bigint)', 'rows',
     'private.attendance_items_version(bigint[])', 'any',
     'private.attendance_roster_version(bigint)', 'any',
-    'private.finance_path_registered(text)', 'true',
     'private.can_view_resource(bigint,archive_visibility,resource_status,uuid)', 'any',
     'private.can_manage_resource(bigint,archive_visibility)', 'any',
     'private.can_manage_resource_import(bigint,uuid)', 'any');
@@ -372,8 +358,6 @@ begin
           problems := problems || format('%s answered a %s account with data: %s', f.ident, o.kind, left(answer::text, 200));
         elsif mode = 'rows' and coalesce(test.rows_in(answer -> 0, o.id), 0) > 0 then
           problems := problems || format('%s answered a %s account with rows: %s', f.ident, o.kind, left(answer::text, 200));
-        elsif mode = 'true' and answer <> '[{"finance_path_registered": true}]'::jsonb then
-          problems := problems || format('%s did not answer true to a %s account: %s', f.ident, o.kind, answer::text);
         end if;
       end if;
     end loop;
@@ -384,24 +368,6 @@ begin
   assert fn_count >= 50, 'only ' || fn_count || ' callable functions were found: the enumeration missed functions';
   -- Most calls are refused outright: if almost none were, the probes are not reaching the functions.
   assert refused >= exercised / 2, format('only %s of %s calls were refused', refused, exercised);
-end $$;
-
--- finance_path_registered answers an account that is not active "registered" for ANY path, one that is not registered
--- included (the sample path the loop above used may be a real one), while an active member is told the truth. The storage
--- policies only ask "not registered", so a different answer would let such an account through that one condition.
-do $$
-declare o record; answer boolean; v_path text := 'nobody/' || gen_random_uuid() || '-missing.pdf';
-begin
-  for o in select * from test.gate_accounts where kind in ('pending', 'rejected', 'deactivated') loop
-    perform test.login(o.id);
-    answer := private.finance_path_registered(v_path);
-    perform test.logout();
-    assert answer is true, format('a %s account was told that an unregistered path is not registered', o.kind);
-  end loop;
-  perform test.login((select id from test.gate_accounts where kind = 'member'));
-  answer := private.finance_path_registered(v_path);
-  perform test.logout();
-  assert answer is false, 'an active member is told the truth about a path';
 end $$;
 
 rollback;

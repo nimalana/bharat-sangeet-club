@@ -1,5 +1,7 @@
 # Phase 1 manual checks
 
+> **29 Nov 2026: finance and reimbursements removed.** The club decided not to run finances or reimbursements in the portal. The finance screens, `lib/api/finance.ts`, their tests and (through `supabase/migrations/20261129000000_remove_finance.sql`) every finance table, function and storage policy are gone. The finance checks are marked dropped below. What this page says about finance is kept as history and needs no further work.
+
 The SQL tests cannot exercise Supabase Storage or Auth. Run these on a test
 Supabase project (never production) before merging Phase 1. Sign in as three
 accounts: an admin, a group manager who is not an executive, and a plain member.
@@ -28,7 +30,7 @@ accounts: an admin, a group manager who is not an executive, and a plain member.
 - [ ] With the deactivated member's still-valid session, try to open a signed URL for a recording and a resource. Both are refused.
 - [ ] Reactivate; they can sign in and see club-wide content. Their groups are empty: they can ask to join an open group again (active at once) or an approval group (pending), and an invitation-only group needs an executive. A group they were deliberately removed from still needs an executive (migration `20261127041100`).
 - [ ] As a plain member, `select * from member_deactivations` returns no rows and profiles has no reason column. An admin sees the reason (migration `20261127041000`).
-- [ ] Delete an account with no history succeeds; an account with a reimbursement shows the "Deactivate it instead" message.
+- [ ] Delete an account with no history succeeds; an account with a recording shows the "Deactivate it instead" message.
 - [ ] The public concert page still works when signed out.
 
 ## Groups, calendar, attendance
@@ -37,26 +39,26 @@ accounts: an admin, a group manager who is not an executive, and a plain member.
 - [ ] Edit a calendar date and an announcement; pin and unpin.
 - [ ] Attendance: edit and delete a draft meeting; clear a mark; void a closed meeting and confirm the member's unexcused total drops; change thresholds; as a member, withdraw a pending absence form.
 
-## Finance (branch `phase-1b-finance`)
+## Finance (branch `phase-1b-finance`): dropped, finance removed on 29 Nov 2026
 
 Use two executives and one member. Note the Available cash figure before each step.
 
-- [ ] Member submits a request with a receipt, edits the amount, then withdraws a second request. The withdrawn one shows as voided.
-- [ ] Executive A requests changes with a note. The member sees the note, adds a new receipt, removes the old one (the file is gone from `finance-private`), and resubmits.
-- [ ] Executive A approves a lower amount with a note, marks it paid, then voids the payment. Available cash returns to the earlier figure and the request is back to approved. Pay it again.
-- [ ] Executive A submits their own request and cannot approve it; Executive B can.
-- [ ] Record a club expense, edit its description, then void it. Its ledger line disappears and Available cash goes back up.
-- [ ] Record income, then void it.
-- [ ] Build a funding claim from two expenses. Mark ready is refused until the documents are there. Remove and re-add an expense. Submit, mark approved for less than requested, record the payment, void the payment, then void the claim. The expenses can go on a new claim.
-- [ ] The five summary cards match a hand total of the ledger.
+- [x] ~~Member submits a request with a receipt, edits the amount, then withdraws a second request. The withdrawn one shows as voided.~~ dropped
+- [x] ~~Executive A requests changes with a note. The member sees the note, adds a new receipt, removes the old one (the file is gone from `finance-private`), and resubmits.~~ dropped
+- [x] ~~Executive A approves a lower amount with a note, marks it paid, then voids the payment. Available cash returns to the earlier figure and the request is back to approved. Pay it again.~~ dropped
+- [x] ~~Executive A submits their own request and cannot approve it; Executive B can.~~ dropped
+- [x] ~~Record a club expense, edit its description, then void it. Its ledger line disappears and Available cash goes back up.~~ dropped
+- [x] ~~Record income, then void it.~~ dropped
+- [x] ~~Build a funding claim from two expenses. Mark ready is refused until the documents are there. Remove and re-add an expense. Submit, mark approved for less than requested, record the payment, void the payment, then void the claim. The expenses can go on a new claim.~~ dropped
+- [x] ~~The five summary cards match a hand total of the ledger.~~ dropped
 
 ## Phase 2: load times (branch `phase-2-latency`)
 
 Run the app locally against the test project (`npm run dev`). In the browser console, `__supabaseRequests(true)` prints and clears a table of every Supabase request with its duration.
 
-- [ ] Record the request count and slowest request for Overview, Groups, Recordings, Resources, Attendance, Finance and Members on `main`, then on this branch. Expected on this branch: sign-in to Overview is 1 data request; Attendance is 1 (and 1 per 10 second poll while check-in is open); Finance is 11 in a single parallel wave; Resources is 1 plus 1 per bucket that holds images.
+- [ ] Record the request count and slowest request for Overview, Groups, Recordings, Resources, Attendance and Members on `main`, then on this branch. Expected on this branch: sign-in to Overview is 1 data request; Attendance is 1 (and 1 per 10 second poll while check-in is open); Finance is 11 in a single parallel wave; Resources is 1 plus 1 per bucket that holds images.
 - [ ] Leave the tab open for over an hour (a token refresh). No screen reloads its data on its own.
-- [ ] Open Finance, go to Calendar, come back to Finance: the previous data shows at once, with no loading state.
+- [ ] Open Attendance, go to Calendar, come back to Attendance: the previous data shows at once, with no loading state.
 - [ ] Sign out and sign in as a different account: nothing from the first account appears.
 - [ ] Recordings: with more than 24 published recordings, "Show more" loads the next 24; search and the group filter narrow the list on the server.
 - [ ] Resources: open a PDF and a link in Safari and Chrome; each opens in a new tab without a pop-up warning.
@@ -83,9 +85,9 @@ Adding tables later: with the defaults gone, a migration that creates a table in
 
 Run these after applying `20261127075000`, signed in as an executive, a group manager and a plain member. The SQL tests cover the same ground on a scratch database; these confirm it on the real API.
 
-- [ ] Everything the app does still works: post and edit an announcement, add and delete an event, edit your own profile (name, phone, class year, specialty), request to join a group, upload a recording with notation and publish, archive and delete it, add a resource folder, link and file, rename, pin and delete them, check in to a meeting and submit an excuse, record an expense and an income, submit a reimbursement with a receipt, build and update a funding claim, set an eligibility status.
+- [ ] Everything the app does still works: post and edit an announcement, add and delete an event, edit your own profile (name, phone, class year, specialty), request to join a group, upload a recording with notation and publish, archive and delete it, add a resource folder, link and file, rename, pin and delete them, check in to a meeting and submit an excuse, set an eligibility status.
 - [ ] Signed out, the home page still lists the public concerts and **Watch or listen** still opens a recording.
-- [ ] With an executive's token against the REST API, `PATCH /rest/v1/finance_expenses?id=eq.<id>` and `DELETE /rest/v1/finance_payments?id=eq.<id>` answer 401/403 with code `42501` (permission denied), no longer 200 or 204. The same for `POST /rest/v1/funding_claims` and `PATCH /rest/v1/attendance_sessions?id=eq.<id>`.
+- [ ] With an executive's token against the REST API, `PATCH /rest/v1/attendance_sessions?id=eq.<id>` and `DELETE /rest/v1/attendance_records?id=eq.<id>` answer 401/403 with code `42501` (permission denied), no longer 200 or 204. (The finance tables of the first version of this check were removed on 29 Nov 2026.)
 - [ ] `PATCH /rest/v1/profiles?id=eq.<own id>` with `{"role":"admin"}` answers `42501` for a plain member; with `{"phone":"1"}` it works.
 - [ ] With the anon key only, `GET /rest/v1/archive_items?select=id,title&is_public=eq.true` returns the public concerts and `GET /rest/v1/profiles?select=id` answers `42501`; the OpenAPI document at `/rest/v1/` no longer lists the ledger tables for the anon key.
 - [ ] On the hosted project (PostgreSQL 17; the SQL tests ran on 16 only) no table gives anon or authenticated `TRUNCATE`, `REFERENCES`, `TRIGGER` or `MAINTAIN`: `select c.relname, r from pg_class c cross join unnest(array['anon','authenticated']) r where c.relnamespace in ('public'::regnamespace, 'private'::regnamespace) and c.relkind in ('r','p','v','m','f') and (has_table_privilege(r, c.oid, 'truncate') or has_table_privilege(r, c.oid, 'references') or has_table_privilege(r, c.oid, 'trigger') or has_table_privilege(r, c.oid, 'maintain'));` returns no rows, and `select defaclnamespace::regnamespace, defaclobjtype, defaclacl from pg_default_acl;` shows no `anon=` or `authenticated=` entry for tables (`r`) or sequences (`S`).

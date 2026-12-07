@@ -19,7 +19,7 @@ navTest("admin", NAV.admin);
 
 test("admin opens every other screen and sees the same club content as an executive, with the administrator's label", async ({ page }) => {
   const failures = [];
-  for (const screen of ["home", "groups", "calendar", "members", "attendance", "recordings", "documents", "finances"]) {
+  for (const screen of ["home", "groups", "calendar", "members", "attendance", "recordings", "documents"]) {
     try {
       await openScreen(page, screen);
       await expectLandmarks(page, screen, "admin", fx());

@@ -20,9 +20,9 @@ import type { NextConfig } from "next";
 //  * worker-src blob:, connect-src blob:, media-src blob:: the recorder and the player. standardized-audio-context (under Tone.js)
 //    loads an audio worklet from a blob URL when the recording chunk loads; wavesurfer.js turns a fetched take into a blob URL for
 //    its <audio> element, and the studio previews a file the person has just chosen or recorded the same way.
-//  * img-src blob: and data:: not used by any screen today. Reserved for the receipt preview of the roadmap (a file shown before it
-//    is uploaded) and for icons inside component CSS. Nothing can execute from either.
-//  * frame-src, media-src, img-src, connect-src for the Supabase origin: signed file links (receipts, library files, recordings,
+//  * img-src blob: and data:: not used by any screen today. Reserved for previewing a file before it is
+//    uploaded and for icons inside component CSS. Nothing can execute from either.
+//  * frame-src, media-src, img-src, connect-src for the Supabase origin: signed file links (library files, recordings, excuse proof,
 //    PDFs in a frame) and every REST, Auth and Storage call. connect-src also has the project's realtime socket (wss), which no
 //    screen opens yet.
 //  * img-src HERO_PHOTO_URLS: the one picture still loaded from another origin, by its exact address (docs/ASSETS.md, P3-03).

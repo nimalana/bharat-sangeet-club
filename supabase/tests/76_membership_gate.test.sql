@@ -106,10 +106,6 @@ begin
   message := test.error_as(v_a, 'update public.profiles set full_name = ''Edited'' where id = (select auth.uid())');
   assert message like 'Your sign-up is waiting for approval by a club executive%', 'pending cannot edit its own profile: ' || coalesce(message, 'no error');
   assert (select full_name from public.profiles where id = v_a) = 'First Signup';
-  message := test.error_as(v_a, 'select public.submit_member_reimbursement(''Strings'', ''Shop'', 20, current_date, ''Supplies'', ''1234'')');
-  -- (the finance functions check the state themselves and word it for a deactivated account; the refusal is what counts)
-  assert message like 'Your %', 'pending cannot submit a reimbursement: ' || coalesce(message, 'no error');
-  assert not exists (select 1 from public.personal_reimbursements where member_id = v_a), 'and nothing was written';
   message := test.error_as(v_a, format('select public.request_subgroup_enrollment(%s)', v_group));
   assert message is not null, 'pending cannot ask to join an open group';
   assert not exists (select 1 from public.subgroup_memberships where member_id = v_a), 'and nothing was written';
@@ -362,6 +358,9 @@ begin
   assert before_rows like '%' || v_wait || ':member:pending%' and before_rows like '%' || v_gone || ':member:deactivated%';
 end $$;
 create temp table gate_before as select p.id, p.role, p.status from public.profiles p;
+-- 20261128010000 also redefines private.finance_path_registered, whose body reads public.finance_documents; both
+-- were removed by 20261129000000. Body checks are off so the replay can still be tested; the rollback drops it again.
+set local check_function_bodies = off;
 \ir ../migrations/20261128010000_membership_gate_schema.sql
 \ir ../migrations/20261128010100_membership_gate_signup_default.sql
 \ir ../migrations/20261128010000_membership_gate_schema.sql
