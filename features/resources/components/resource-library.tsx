@@ -41,7 +41,10 @@ export function ResourceLibrary({ user, role, groups, memberships, events, onRes
   const groupById = useMemo(() => new Map(groups.map((group) => [group.id, group.name])), [groups]);
   const canManageSubgroup = useCallback((subgroupId: number | null) => Boolean(subgroupId && canManageGroupResources(role, memberships.filter((membership) => membership.subgroup_id === subgroupId))), [role, memberships]);
   const canWriteScope = useCallback((subgroupId: number | null) => subgroupId === null ? canManageClub : canManageSubgroup(subgroupId), [canManageClub, canManageSubgroup]);
-  const canManageItem = (item: ResourceItem) => canManageClub || (item.visibility === "members" && canManageSubgroup(item.subgroup_id));
+  const canWriteFolder = useCallback((subgroupId: number | null, visibility: "members" | "executives") => canManageClub || (visibility === "members" && canManageSubgroup(subgroupId)), [canManageClub, canManageSubgroup]);
+  const canManageItem = (item: ResourceItem) => canWriteFolder(item.subgroup_id, item.visibility);
+  // Where an item can be moved to: the club-wide space and every group (the picker keeps only those the person may add to).
+  const spaces = useMemo(() => [{ id: null, name: "Club-wide" }, ...groups.map((group) => ({ id: group.id as number | null, name: group.name }))], [groups]);
 
   const selection = useResourceSelection({ itemById: list.itemById, version: list.version, changeFolder, fetchOneFolder: list.fetchOneFolder, refreshAll, replaceRow });
   const { setSelected, selectedCurrent, previewing } = selection;
@@ -77,10 +80,11 @@ export function ResourceLibrary({ user, role, groups, memberships, events, onRes
       scopeLabel={scopeLabel} onOpenFolder={changeFolder} onFolderSettings={() => setSelected(currentFolder)} />
     <ResourceList items={list.visibleItems} loading={list.loading} loadError={list.loadError} hasMore={list.hasMore} loadingMore={list.loadingMore} search={list.search} showArchived={showArchived}
       folderId={folderId} canAdd={canAdd} display={display} tab={list.tab} onOpenItem={selection.openItem} onRetry={() => refreshAll()}
-      onClearSearch={() => { list.setQuery(""); list.setSearch(""); }} onAddFirst={() => openComposer("menu")} onShowMore={() => void list.loadPage(true)} />
+      onClearSearch={() => { list.setQuery(""); list.setSearch(""); }} onAddFirst={() => openComposer("menu")} onShowMore={() => void list.loadPage(true)}
+      canManageItem={canManageItem} onManageItem={setSelected} />
     {composer ? <ResourceComposer mode={composer} currentFolder={currentFolder} destinationScope={destinationScope} groupById={groupById} canManageClub={canManageClub}
       busy={forms.saving || uploads.uploading} error={composerError} forms={forms} uploads={uploads} onOpen={openComposer} onClose={closeComposer} /> : null}
-    {selectedCurrent ? <ResourceDetailPanel item={selectedCurrent} location={selection.selectedLocation} groupById={groupById} events={events} canManage={canManageItem(selectedCurrent)} canManageClub={canManageClub}
+    {selectedCurrent ? <ResourceDetailPanel item={selectedCurrent} location={selection.selectedLocation} groupById={groupById} events={events} canManage={canManageItem(selectedCurrent)} canManageClub={canManageClub} spaces={spaces} canWriteFolder={canWriteFolder}
       childCountState={selection.childCountState} onClose={() => setSelected(null)} onOpenFile={selection.openFile} onChanged={selection.afterChange}
       onRemoved={() => { const removedId = selectedCurrent.id; setSelected(null); if (folderId === removedId) changeFolder(selectedCurrent.parent_id); refreshAll(); }} /> : null}
     <PreviewDialog open={previewing !== null} onClose={() => selection.setPreviewing(null)} title={previewing?.title ?? ""} load={() => (previewing ? selection.previewFile(previewing) : Promise.reject(new Error("")))} />

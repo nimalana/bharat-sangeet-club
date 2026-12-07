@@ -746,7 +746,7 @@ describe("lowering a shared recording to Executives only is refused", () => {
 });
 
 const RESOURCE: ManagedResource = {
-  id: 4, node_kind: "file", title: "Syllabus.pdf", description: "", parent_id: null, visibility: "members",
+  id: 4, node_kind: "file", title: "Syllabus.pdf", description: "", parent_id: null, subgroup_id: null, visibility: "members",
   storage_bucket: null, storage_path: "club/syllabus.pdf", external_url: null, status: "ready", is_pinned: false,
 };
 function renderActions(item: Partial<ManagedResource> = {}, props: { childCount?: number } = {}) {

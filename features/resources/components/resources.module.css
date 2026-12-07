@@ -57,6 +57,13 @@
 .resourceGrid .resourceRow { display: flex; position: relative; flex-direction: column; align-items: stretch; min-height: 198px; border: 1px solid var(--resource-line); padding: 16px; }
 .resourceGrid .resourceRow:hover { transform: translateY(-2px); }
 .resourceGrid .resourceRow > svg { position: absolute; right: 14px; bottom: 15px; }
+.rowWithManage { position: relative; }
+.rowWithManage > .resourceRow { padding-right: 52px; }
+.manageButton { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); color: var(--resource-muted); background: var(--resource-paper); }
+.manageButton:hover { color: var(--resource-ink); }
+.manageButton:focus-visible { outline: 3px solid var(--resource-blue); outline-offset: 2px; }
+.resourceGrid .rowWithManage > .resourceRow { height: 100%; padding-right: 16px; }
+.resourceGrid .manageButton { top: 10px; right: 10px; transform: none; }
 .typeIcon { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid var(--resource-line); background: var(--resource-paper); color: var(--resource-ink); }
 .folderIcon { border-color: #a6cde4; background: var(--resource-pale); color: #235a83; }
 .thumbnail { display: block; width: 40px; height: 40px; border: 1px solid var(--resource-line); object-fit: cover; background: var(--resource-pale); }

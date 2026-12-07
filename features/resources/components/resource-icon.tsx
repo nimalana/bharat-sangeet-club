@@ -1,4 +1,4 @@
-export type ResourceIconName = "search" | "plus" | "folder" | "file" | "link" | "image" | "chevron" | "arrow" | "close" | "upload" | "grid" | "list" | "lock" | "external" | "refresh";
+export type ResourceIconName = "search" | "plus" | "folder" | "file" | "link" | "image" | "chevron" | "arrow" | "close" | "upload" | "grid" | "list" | "lock" | "external" | "refresh" | "more";
 
 export function ResourceIcon({ name, size = 18 }: { name: ResourceIconName; size?: number }) {
   const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
@@ -17,6 +17,7 @@ export function ResourceIcon({ name, size = 18 }: { name: ResourceIconName; size
     list: <><path d="M8 6h12M8 12h12M8 18h12" /><path d="M4 6h.1M4 12h.1M4 18h.1" /></>,
     lock: <><rect x="5" y="10" width="14" height="10" rx="1.5" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2" /></>,
     external: <><path d="M14 5h5v5M19 5l-8 8" /><path d="M18 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
+    more: <><circle cx="5.5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="18.5" cy="12" r="1.2" /></>,
     refresh: <><path d="M20 11a8 8 0 0 0-14.6-3L4 10" /><path d="M4 5v5h5" /><path d="M4 13a8 8 0 0 0 14.6 3L20 14" /><path d="M20 19v-5h-5" /></>,
   };
   return <svg {...common}>{paths[name]}</svg>;

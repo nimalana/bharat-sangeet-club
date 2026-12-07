@@ -225,3 +225,31 @@ export async function setResourceArchived(id: number, archived: boolean): Promis
 export async function deleteResource(id: number): Promise<Array<{ id: number }>> {
   return must(await client().from("resources").delete().eq("id", id).select("id")) ?? [];
 }
+
+/**
+ * Moves an item, and everything inside a folder, into another folder, or to the top level of a space when `parentId` is null
+ * (`subgroupId` null is the club-wide space). Inside a folder it takes that folder's space and visibility; at the top level it
+ * keeps its visibility. The database checks that the person manages both ends, the depth, and that a folder does not go inside itself.
+ */
+export async function moveResource(id: number, destination: { parentId: number | null; subgroupId: number | null }): Promise<void> {
+  must(await client().rpc("move_resource", {
+    p_resource_id: id,
+    ...(destination.parentId === null ? {} : { p_new_parent_id: destination.parentId }),
+    ...(destination.parentId === null && destination.subgroupId !== null ? { p_subgroup_id: destination.subgroupId } : {}),
+  }));
+}
+
+/** Every folder that is not archived, for the "Move to" picker (the person sees only what they may read). */
+export async function listMoveDestinations(): Promise<Array<Pick<ResourceRow, "id" | "title" | "parent_id" | "subgroup_id" | "visibility">>> {
+  return must(await client().from("resources").select("id,title,parent_id,subgroup_id,visibility").eq("node_kind", "folder").eq("status", "ready").order("title").limit(1000)) ?? [];
+}
+
+/** Executives: the stored files of an item and of everything inside it, which must be deleted before deleteResourceTree. */
+export async function listResourceTreeFiles(id: number): Promise<Array<{ id: number; storage_bucket: string; storage_path: string }>> {
+  return must(await client().rpc("list_resource_tree_files", { p_resource_id: id })) ?? [];
+}
+
+/** Executives: deletes an item and everything inside it. The database refuses while any of its files is still stored. */
+export async function deleteResourceTree(id: number): Promise<number> {
+  return must(await client().rpc("delete_resource_tree", { p_resource_id: id })) ?? 0;
+}

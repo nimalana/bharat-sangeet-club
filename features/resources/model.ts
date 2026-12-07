@@ -67,3 +67,57 @@ export const uploadBatchStatus = (completed: number, failed: number) => failed ?
 const files = (count: number) => `${count} file${count === 1 ? "" : "s"}`;
 export const uploadFailedSentence = (failed: number) => `${files(failed)} failed. You can retry the failed rows after checking their error details.`;
 export const uploadToastMessage = (completed: number, failed: number) => failed ? `${files(completed)} uploaded; ${failed} failed` : `${files(completed)} uploaded`;
+
+// ------------------------------------------------------------------------------------------------ moving
+
+/** A folder as the "Move to" picker reads it. */
+export type MoveFolder = { id: number; title: string; parent_id: number | null; subgroup_id: number | null; visibility: "members" | "executives" };
+
+/** One place an item can be moved to: a folder, or the top level of a space (parentId null). */
+export type MoveOption = { key: string; label: string; parentId: number | null; subgroupId: number | null; depth: number };
+
+/**
+ * Where an item may be moved, in the order the picker lists them: each space's top level followed by its folders as a tree.
+ * Left out: where it already is, the item itself and everything inside it, folders the person may not add to
+ * (`canWrite(subgroupId, visibility)`, the database's rule), and folders that would make the tree deeper than three folder levels.
+ * The database checks all of it again.
+ */
+export function moveOptions(
+  item: { id: number; node_kind: string; parent_id: number | null; subgroup_id: number | null; visibility: "members" | "executives" },
+  folders: MoveFolder[],
+  spaces: Array<{ id: number | null; name: string }>,
+  canWrite: (subgroupId: number | null, visibility: "members" | "executives") => boolean,
+): MoveOption[] {
+  const byParent = new Map<number | null, MoveFolder[]>();
+  for (const folder of folders) {
+    const siblings = byParent.get(folder.parent_id) ?? [];
+    siblings.push(folder);
+    byParent.set(folder.parent_id, siblings);
+  }
+  for (const siblings of byParent.values()) siblings.sort((a, b) => a.title.localeCompare(b.title));
+  // How many folder levels the item brings with it: 0 for a file or link, 1 + its deepest subfolder for a folder.
+  const height = (id: number): number => 1 + Math.max(0, ...(byParent.get(id) ?? []).map((child) => height(child.id)));
+  const itemHeight = item.node_kind === "folder" ? height(item.id) : 0;
+  const options: MoveOption[] = [];
+  const walk = (parentId: number, subgroupId: number | null, depth: number, path: string) => {
+    for (const folder of byParent.get(parentId) ?? []) {
+      if (folder.id === item.id || folder.subgroup_id !== subgroupId) continue;
+      const label = `${path} / ${folder.title}`;
+      const fits = item.node_kind === "folder" ? depth + itemHeight <= MAX_FOLDER_DEPTH : depth <= MAX_FOLDER_DEPTH;
+      if (fits && folder.id !== item.parent_id && canWrite(folder.subgroup_id, folder.visibility)) options.push({ key: `folder:${folder.id}`, label, parentId: folder.id, subgroupId: folder.subgroup_id, depth });
+      walk(folder.id, subgroupId, depth + 1, label);
+    }
+  };
+  for (const space of spaces) {
+    const here = item.parent_id === null && item.subgroup_id === space.id;
+    if (!here && canWrite(space.id, item.visibility)) options.push({ key: `top:${space.id ?? "club"}`, label: `${space.name} (top level)`, parentId: null, subgroupId: space.id, depth: 0 });
+    for (const root of byParent.get(null) ?? []) {
+      if (root.subgroup_id !== space.id || root.id === item.id) continue;
+      const label = `${space.name} / ${root.title}`;
+      const fits = item.node_kind === "folder" ? 1 + itemHeight <= MAX_FOLDER_DEPTH : true;
+      if (fits && root.id !== item.parent_id && canWrite(root.subgroup_id, root.visibility)) options.push({ key: `folder:${root.id}`, label, parentId: root.id, subgroupId: root.subgroup_id, depth: 1 });
+      walk(root.id, space.id, 2, label);
+    }
+  }
+  return options;
+}

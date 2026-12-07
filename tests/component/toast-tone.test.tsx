@@ -344,7 +344,7 @@ describe("a notation item: renaming and deleting", () => {
 
 describe("a library item: edit, pin, visibility, archive and delete", () => {
   const ITEM: ManagedResource = {
-    id: 4, node_kind: "link", title: "Syllabus", description: "", parent_id: null, visibility: "members",
+    id: 4, node_kind: "link", title: "Syllabus", description: "", parent_id: null, subgroup_id: null, visibility: "members",
     storage_bucket: null, storage_path: null, external_url: "https://example.org/syllabus", status: "ready", is_pinned: false,
   };
   function renderActions() {
