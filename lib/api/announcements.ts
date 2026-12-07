@@ -31,10 +31,14 @@ export async function createAnnouncement(fields: AnnouncementFields, userId: str
   return must(await client().from("announcements").insert({ title: fields.title, body: fields.body, is_pinned: fields.is_pinned, subgroup_id: fields.subgroup_id, created_by: userId }).select("id")) ?? [];
 }
 
+/** Pins or unpins. Throws when no row changed (the announcement was deleted meanwhile, or row-level security hid it). */
 export async function setAnnouncementPinned(id: number, pinned: boolean): Promise<void> {
-  must(await client().from("announcements").update({ is_pinned: pinned }).eq("id", id));
+  const rows = must(await client().from("announcements").update({ is_pinned: pinned }).eq("id", id).select("id"));
+  if (!rows?.length) throw new ApiError("This announcement could not be changed. It may have been deleted.");
 }
 
+/** Deletes. Throws when no row went (it was already deleted, or row-level security kept it), so the screen never says "deleted" wrongly. */
 export async function deleteAnnouncement(id: number): Promise<void> {
-  must(await client().from("announcements").delete().eq("id", id));
+  const rows = must(await client().from("announcements").delete().eq("id", id).select("id"));
+  if (!rows?.length) throw new ApiError("This announcement could not be deleted. It may already have been deleted, or you may not have permission.");
 }

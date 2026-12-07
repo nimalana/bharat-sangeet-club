@@ -16,7 +16,7 @@ import { SkeletonRows } from "../../../components/ui/skeleton";
 import { useToast } from "../../../components/ui/toast";
 import { DEFAULT_GROUP_TAB, useGroupParam, useGroupTabParam } from "../hooks/use-group-selection";
 import { useGroupSpaces } from "../hooks/use-group-spaces";
-import type { GroupTabRenderer } from "../model";
+import type { GroupDateActions, GroupTabRenderer } from "../model";
 import { CreateGroupDialog } from "./create-group-dialog";
 import { DiscoverGroups } from "./discover-groups";
 import { GroupDetail } from "./group-detail";
@@ -29,7 +29,7 @@ import { GroupUpdateDialog } from "./group-update-dialog";
  * Attendance or Dates tab (features may not import each other, the shell combines them); without it, or when it answers nothing for a
  * tab, the tab shows its short panel with the button that opens that page for the group, as the group page always had.
  */
-export function SubgroupSpaces({ user, role, onGroupsChanged, onOpenAttendance, onOpenRecordings, onOpenResources, renderGroupTab }: { user: User; role: ClubRole; onGroupsChanged: () => void; onOpenAttendance: (groupId: number) => void; onOpenRecordings: (groupId: number) => void; onOpenResources: (groupId: number) => void; renderGroupTab?: GroupTabRenderer }) {
+export function SubgroupSpaces({ user, role, onGroupsChanged, onOpenAttendance, onOpenRecordings, onOpenResources, renderGroupTab, dateActions }: { user: User; role: ClubRole; onGroupsChanged: () => void; onOpenAttendance: (groupId: number) => void; onOpenRecordings: (groupId: number) => void; onOpenResources: (groupId: number) => void; renderGroupTab?: GroupTabRenderer; dateActions?: GroupDateActions }) {
   const { notify } = useToast();
   const { groups, memberships, items, announcements, requestCounts, loading, failed, hasData, load, retry, setMemberships } = useGroupSpaces(user);
   const [selectedGroupId, setSelectedGroupId] = useGroupParam();
@@ -139,7 +139,7 @@ export function SubgroupSpaces({ user, role, onGroupsChanged, onOpenAttendance, 
     <PageTitle eyebrow="GROUPS" title={active ? active.name : pageTitle} text={active ? active.description || "Announcements, resources, recordings, and attendance for this group." : "Everything connected to your ensembles, without switching the rest of the site into another mode."} />
     {failed && <LoadErrorBanner message="Some group information could not be refreshed, so what is shown may be out of date." onRetry={() => void retry()} />}
     {inlineMessage && <p ref={messageRef} tabIndex={-1} className="action-feedback" role="status">{inlineMessage}</p>}
-    {active ? <GroupDetail user={user} role={role} group={active} groups={groups} announcements={groupAnnouncements} myRole={activeMembership(active.id)?.membership_role ?? null} isMember={Boolean(activeMembership(active.id))} requestCount={requestCounts[active.id] ?? 0} renderTab={renderGroupTab} onBack={closeGroup} onOpenAttendance={onOpenAttendance} onOpenRecordings={onOpenRecordings} onOpenResources={onOpenResources} onPostUpdate={() => setShowAnnouncement(true)} onAnnouncementsChanged={load} onGroupChanged={async () => { await load(); onGroupsChanged(); }} onLeft={closeGroup} /> : <>
+    {active ? <GroupDetail user={user} role={role} group={active} groups={groups} announcements={groupAnnouncements} myRole={activeMembership(active.id)?.membership_role ?? null} isMember={Boolean(activeMembership(active.id))} requestCount={requestCounts[active.id] ?? 0} renderTab={renderGroupTab} dateActions={dateActions} onBack={closeGroup} onOpenAttendance={onOpenAttendance} onOpenRecordings={onOpenRecordings} onOpenResources={onOpenResources} onPostUpdate={() => setShowAnnouncement(true)} onAnnouncementsChanged={load} onGroupChanged={async () => { await load(); onGroupsChanged(); }} onLeft={closeGroup} /> : <>
       <GroupList role={role} joinedGroups={joinedGroups} items={items} announcements={announcements} requestCounts={requestCounts} onOpen={openGroup} onCreate={() => setShowCreate(true)} />
       {discoverGroups.length > 0 && <DiscoverGroups groups={discoverGroups} membershipFor={membershipFor} joining={joining} onJoin={requestEnrollment} onWithdraw={setWithdrawing} />}
     </>}

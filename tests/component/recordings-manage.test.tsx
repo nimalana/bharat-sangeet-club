@@ -720,7 +720,7 @@ describe("the form that adds a club recording", () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
     const path = fake.storage("club-archive", "upload").calls[0].args[0] as string;
     expect(inserts()[0].payload).toEqual({
-      title: "Spring concert", description: "Evening set", type: "recording", storage_path: path, visibility: "members", is_public: false, raga: null, tala: null, uploaded_by: "u-me",
+      title: "Spring concert", description: "Evening set", type: "recording", storage_path: path, visibility: "members", is_public: false, raga: null, tala: null, event_date: null, uploaded_by: "u-me",
     });
     expect(notify.toasts()).toEqual([]);
     expect(onClose).not.toHaveBeenCalled();
@@ -732,6 +732,15 @@ describe("the form that adds a club recording", () => {
     fireEvent.submit(form);
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(inserts()[0].payload).toMatchObject({ raga: "Yaman", tala: "Teental" });
+  });
+
+  it("the concert date is sent when given (the public concert page lists the newest first)", async () => {
+    const { onSaved, form } = renderModal();
+    fill(form, { title: "Spring concert", file: SONG });
+    fireEvent.change(form.querySelector('input[name="event_date"]')!, { target: { value: "2026-11-14" } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(inserts()[0].payload).toMatchObject({ event_date: "2026-11-14" });
   });
 
   it("Everyone (public concert) is stored as All club members that is also public; Executives only is stored as it is", async () => {

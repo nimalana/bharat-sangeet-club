@@ -33,7 +33,7 @@ export function accessChangeBreaksPlayback(current: ArchiveAccess, next: Archive
 
 export const SHARED_DELETE_NOTICE = {
   title: "This recording is in a group's recording room",
-  body: "The same file plays in a group's recording room, so it cannot be deleted here. To take it off the public concert page, set its access to All club members; the group can keep playing it.",
+  body: "The same file plays in a group's recording room, so it cannot be deleted here yet. Open that recording in Recordings and choose Remove from group, then delete it here. To only take it off the public concert page, set its access to All club members; the group can keep playing it.",
 } as const;
 
 export const SHARED_ACCESS_NOTICE = "This file also plays in a group's recording room. Executives only would stop that group from playing it, so nothing was saved. Choose All club members or Everyone (public concert).";

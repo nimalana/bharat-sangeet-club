@@ -1,7 +1,7 @@
 // What the group's people screens share: the group they manage, the confirmation they may be asking for, and the words for roles and
 // ways of joining.
 import type { ReactNode } from "react";
-import type { EnrollmentMode, GroupRole, Subgroup, Tables } from "../../lib/db";
+import type { ClubEvent, EnrollmentMode, GroupRole, Subgroup, Tables } from "../../lib/db";
 import type { RosterRow } from "../../lib/api/groups";
 
 export type ManagedGroup = Pick<Tables<"subgroups">, "id" | "name" | "description" | "enrollment_mode"> & Partial<Pick<Tables<"subgroups">, "archived_at">>;
@@ -24,3 +24,6 @@ export const modeLabels: Record<EnrollmentMode, string> = { open: "Open — anyo
  * shell does not fill: the group page shows its own short panel for it, with the button that opens that page for the group.
  */
 export type GroupTabRenderer = (tab: "dates" | "resources" | "recordings" | "attendance", group: Subgroup) => ReactNode;
+
+/** What a club manager can do to a group's dates from its Dates tab: the calendar's own Edit form and Remove (which asks first). `version` changes after every change to a date, so the tab reads its list again. */
+export type GroupDateActions = { onEdit: (event: ClubEvent) => void; onRemove: (eventId: number, title?: string) => Promise<boolean>; version: number };

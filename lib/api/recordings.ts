@@ -103,18 +103,25 @@ export type RecordingPayload = {
   title: string; description: string; subgroup_id: number; storage_path: string; mime_type: string; media_kind: "audio" | "video";
   status: "draft" | "published"; audience: "subgroup"; recording_kind: string; raga: string | null; tala: string | null; sruthi: string | null;
   tempo: string | null; duration_seconds: number | null; published_at: string | null; updated_at: string;
+  /** Set to "recordings" when a new take was uploaded: a draft whose old take was the club archive's now plays its own file. */
+  storage_bucket?: "recordings";
 };
 
 const recordingColumns = (payload: RecordingPayload) => ({
   title: payload.title, description: payload.description, subgroup_id: payload.subgroup_id, storage_path: payload.storage_path, mime_type: payload.mime_type,
   media_kind: payload.media_kind, status: payload.status, audience: payload.audience, recording_kind: payload.recording_kind, raga: payload.raga, tala: payload.tala,
   sruthi: payload.sruthi, tempo: payload.tempo, duration_seconds: payload.duration_seconds, published_at: payload.published_at, updated_at: payload.updated_at,
+  ...(payload.storage_bucket ? { storage_bucket: payload.storage_bucket } : {}),
 });
 
-/** Saves a draft that is being finished (published or kept as a draft again). */
+/**
+ * Saves a draft that is being finished (published or kept as a draft again). Throws when no row was changed (the draft was deleted
+ * meanwhile, or a policy hides it), so the caller does not report a save that did not happen.
+ */
 export async function updateRecording(id: number, payload: RecordingPayload): Promise<void> {
   const client = db();
-  must(await client.from("recordings").update(recordingColumns(payload)).eq("id", id));
+  const rows = must(await client.from("recordings").update(recordingColumns(payload)).eq("id", id).select("id"));
+  if (!rows?.length) throw new ApiError("This draft could not be saved. It may have been deleted.");
 }
 
 /** Saves a new recording; resolves to its id. */
@@ -265,11 +272,13 @@ export type NewClubArchiveItem = {
   isPublic: boolean;
   raga: string | null;
   tala: string | null;
+  /** The concert's date (YYYY-MM-DD): the public concert page lists the newest first. */
+  eventDate?: string | null;
   uploadedBy: string;
 };
 
 /** Adds the row that points at a file just uploaded. */
 export async function insertClubArchiveItem(item: NewClubArchiveItem): Promise<void> {
   const client = db();
-  must(await client.from("archive_items").insert({ title: item.title, description: item.description, type: "recording", storage_path: item.storagePath, visibility: item.visibility, is_public: item.isPublic, raga: item.raga, tala: item.tala, uploaded_by: item.uploadedBy }));
+  must(await client.from("archive_items").insert({ title: item.title, description: item.description, type: "recording", storage_path: item.storagePath, visibility: item.visibility, is_public: item.isPublic, raga: item.raga, tala: item.tala, event_date: item.eventDate ?? null, uploaded_by: item.uploadedBy }));
 }

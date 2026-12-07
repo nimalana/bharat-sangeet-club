@@ -183,7 +183,7 @@ describe("lib/api/events", () => {
   it("deleteEvent removes that row", async () => {
     fake.from("events", "delete").reply(fail("denied"));
     const answer = await deleteEvent(4);
-    expect(chainOf(fake.from("events", "delete").calls[0])).toEqual([["delete"], ["eq", "id", 4]]);
+    expect(chainOf(fake.from("events", "delete").calls[0])).toEqual([["delete"], ["eq", "id", 4], ["select", "id"]]);
     expect(answer.error).toMatchObject({ message: "denied" });
   });
 
