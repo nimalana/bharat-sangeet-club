@@ -8,8 +8,8 @@
 --      * executives only (the same people who may archive);
 --      * the group must be archived first, so a delete is always a second step;
 --      * the group must have no history that the club keeps: attendance meetings,
---        recordings, archive items, library resources or imports, or finance
---        expenses. Those would otherwise be wiped (cascade) or block the delete
+--        recordings, archive items, library resources or imports. Those would
+--        otherwise be wiped (cascade) or block the delete
 --        (restrict). A group with history stays archived.
 --    What goes with it: its memberships and requests, its own dates and its own
 --    announcements (the confirmation on screen says so). The content audit
@@ -31,7 +31,6 @@ set search_path = ''
 as $$
 declare
   v_group public.subgroups;
-  v_has_expenses boolean := false;
 begin
   if (select auth.uid()) is null then
     raise exception 'Sign in required' using errcode = '42501';
@@ -48,19 +47,12 @@ begin
     raise exception 'Archive the group before deleting it' using errcode = '22023';
   end if;
 
-  -- finance_expenses may be absent on a database where finance was removed.
-  if to_regclass('public.finance_expenses') is not null then
-    execute 'select exists (select 1 from public.finance_expenses where subgroup_id = $1)'
-      into v_has_expenses using p_subgroup_id;
-  end if;
-
   if exists (select 1 from public.attendance_sessions where subgroup_id = p_subgroup_id)
      or exists (select 1 from public.recordings where subgroup_id = p_subgroup_id)
      or exists (select 1 from public.archive_items where subgroup_id = p_subgroup_id)
      or exists (select 1 from public.resources where subgroup_id = p_subgroup_id)
-     or exists (select 1 from public.resource_imports where subgroup_id = p_subgroup_id)
-     or v_has_expenses then
-    raise exception 'This group has attendance, recordings, resources or finance history, so it cannot be deleted. Keep it archived instead.'
+     or exists (select 1 from public.resource_imports where subgroup_id = p_subgroup_id) then
+    raise exception 'This group has attendance, recording or resource history, so it cannot be deleted. Keep it archived instead.'
       using errcode = '23503';
   end if;
 

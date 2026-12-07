@@ -104,7 +104,7 @@ export async function setSubgroupArchived(groupId: number, archived: boolean): P
 
 /**
  * Deletes an archived group for good (executives). Its memberships, requests, dates and announcements go with it. The database refuses
- * a group that is not archived and one with history the club keeps (attendance, recordings, resources, finance).
+ * a group that is not archived and one with history the club keeps (attendance, recordings, resources).
  */
 export async function deleteSubgroup(groupId: number): Promise<void> {
   must(await client().rpc("delete_subgroup", { p_subgroup_id: groupId }));

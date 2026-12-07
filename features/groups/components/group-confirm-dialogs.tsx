@@ -22,7 +22,7 @@ export function GroupConfirmDialogs({ group, myRole, pending, busyKey, onConfirm
       <p className="m-0">{group.archived_at ? "The group will appear in members' lists again." : "The group is hidden from members and stops accepting requests. Nothing is deleted: its members, resources, recordings and attendance are kept, and you can restore it later."}</p>
     </ConfirmDialog>
     <ConfirmDialog open={pending?.kind === "delete"} title={`Delete ${group.name} for good?`} confirmLabel="Delete group" danger busy={busyKey === "confirm"} onConfirm={onConfirm} onCancel={onCancel}>
-      <p className="m-0">The group, its member list, its waiting requests, its dates and its announcements are deleted and cannot be brought back. A group with attendance, recordings, resources or finance history cannot be deleted; keep it archived instead.</p>
+      <p className="m-0">The group, its member list, its waiting requests, its dates and its announcements are deleted and cannot be brought back. A group with attendance, recording or resource history cannot be deleted; keep it archived instead.</p>
     </ConfirmDialog>
   </>;
 }

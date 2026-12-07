@@ -246,7 +246,7 @@ describe("deleting a group", () => {
     fake.rpc("list_subgroup_roster").reply(ok([]));
     fireEvent.click(await screen.findByRole("button", { name: "Group settings" }));
     fireEvent.click(within(await screen.findByRole("dialog", { name: "Group settings" })).getByRole("button", { name: "Delete group" }));
-    fake.rpc("delete_subgroup").reply(fail("This group has attendance, recordings, resources or finance history, so it cannot be deleted. Keep it archived instead."));
+    fake.rpc("delete_subgroup").reply(fail("This group has attendance, recording or resource history, so it cannot be deleted. Keep it archived instead."));
     fireEvent.click(within(await screen.findByRole("dialog", { name: "Delete Hindustani Vocal for good?" })).getByRole("button", { name: "Delete group" }));
     expect(await screen.findByText(/cannot be deleted\. Keep it archived instead/, { selector: ".toast" })).toHaveClass("error");
     expect(screen.getByRole("heading", { level: 1, name: "Hindustani Vocal" })).toBeInTheDocument();
