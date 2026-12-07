@@ -86,7 +86,7 @@ begin
 
   -- -------------------------------------------------------------------
   -- core-3: correcting a mark. An absence has a remediation; changing it to
-  -- excused still warrants one; changing it to present waives it.
+  -- excused waives it (20261208010000); changing it to present waives it.
   -- -------------------------------------------------------------------
   perform test.login(v_exec);
   select id into v_open from public.create_attendance_session('club', null, 'Correction meeting', timestamptz '2026-10-05 19:00-04');
@@ -96,7 +96,8 @@ begin
   perform public.close_attendance_session(v_open);
   assert (select status from public.attendance_remediations where session_id = v_open and member_id = v_member) = 'pending', 'an absence has a pending remediation';
   perform public.set_attendance_status(v_open, v_member, 'excused', '', 0);
-  assert (select status from public.attendance_remediations where session_id = v_open and member_id = v_member) = 'pending', 'absent to excused still warrants one';
+  -- Since 20261208010000 an excused absence needs no follow-up, so the item is waived.
+  assert (select status from public.attendance_remediations where session_id = v_open and member_id = v_member) = 'waived', 'absent to excused: no follow-up needed';
   perform public.set_attendance_status(v_open, v_member, 'present', '', 0);
   assert (select status from public.attendance_remediations where session_id = v_open and member_id = v_member) = 'waived', 'present waives it';
 

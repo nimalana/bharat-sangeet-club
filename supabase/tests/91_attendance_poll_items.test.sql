@@ -79,12 +79,12 @@ begin
   perform test.logout();
   assert pulse ->> 'items_version' <> v_a1, 'a new follow-up item changes the member''s poll';
   assert ov ->> 'items_version' = pulse ->> 'items_version', 'and the overview matches';
-  assert (select count(*) from jsonb_array_elements(ov -> 'remediations') m where m ->> 'status' = 'pending') = 2, 'the member now sees two open items';
+  assert (select count(*) from jsonb_array_elements(ov -> 'remediations') m where m ->> 'status' = 'pending') = 1, 'the member sees one open item: the approved (excused) absence needs none since 20261208010000';
   v_a1 := pulse ->> 'items_version';
 
   -- Completing one changes it again.
   perform test.login(v_exec);
-  select id into v_remediation from public.attendance_remediations where member_id = v_a and session_id = v_past;
+  select id into v_remediation from public.attendance_remediations where member_id = v_a and session_id = v_live;
   perform public.set_attendance_remediation(v_remediation, 'complete', 'Wrote the note', null, null);
   v_x0 := v_x1;
   v_x1 := public.get_attendance_pulse('all') ->> 'items_version';
