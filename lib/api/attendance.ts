@@ -37,7 +37,8 @@ export async function getAttendancePulse(view: AttendanceViewArgs): Promise<RpcR
   return must(await client.rpc("get_attendance_pulse", view));
 }
 
-/** One line of the attendance history: a change of a mark (`kind: "mark"`) or something that happened to a meeting (`kind: "event"`). */
+/** @public No screen calls this yet: the History tab is a later chunk of the attendance plan (knip would otherwise report it).
+ * One line of the attendance history: a change of a mark (`kind: "mark"`) or something that happened to a meeting (`kind: "event"`). */
 export type AttendanceAuditRow = {
   kind: "mark" | "event";
   id: number;
@@ -65,10 +66,10 @@ export type AttendanceAuditRow = {
   detail?: Record<string, unknown>;
 };
 
-/** `nextBefore` goes back in as `before` for "Load more"; it is null when nothing older is left. */
+/** @public `nextBefore` goes back in as `before` for "Load more"; it is null when nothing older is left. */
 export type AttendanceAuditPage = { rows: AttendanceAuditRow[]; nextBefore: string | null };
 
-/** The attendance history, newest first, for executives: mark changes and meeting events, optionally for one meeting or one member. */
+/** @public The attendance history, newest first, for executives: mark changes and meeting events, optionally for one meeting or one member. */
 export async function listAttendanceAudit(filter: { sessionId?: number; memberId?: string; before?: string; limit?: number } = {}): Promise<AttendanceAuditPage> {
   const client = db();
   const data = must(
