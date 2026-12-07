@@ -148,7 +148,7 @@ export default async function anonymous(t, ctx) {
       if (fn.anonExecute) problems.push(`${fn.name}: the database grants EXECUTE to anon`);
     }
     // A control: the same call shape works for a signed-in user.
-    succeeded(await c.member1.rpc("get_finance_summary"), "control RPC as a member");
+    succeeded(await c.member1.rpc("get_portal_bootstrap"), "control RPC as a member");
     s.rpcCodes = seen;
     if (problems.length) throw new Error(`${problems.length} problem(s):\n${problems.join("\n")}`);
   });

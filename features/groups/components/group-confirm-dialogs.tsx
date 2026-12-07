@@ -4,7 +4,7 @@ import type { GroupRole } from "../../../lib/db";
 import { ConfirmDialog } from "../../../components/ui/confirm-dialog";
 import { roleLabels, type ManagedGroup, type Pending } from "../model";
 
-/** The four questions a group's people screen asks before it acts: decline a request, remove a member, leave, archive or restore. */
+/** The questions a group's people screen asks before it acts: decline a request, remove a member, leave, archive or restore, delete. */
 export function GroupConfirmDialogs({ group, myRole, pending, busyKey, onConfirm, onCancel }: {
   group: ManagedGroup; myRole: GroupRole | null; pending: Pending; busyKey: string; onConfirm: () => void | Promise<void>; onCancel: () => void;
 }) {
@@ -20,6 +20,9 @@ export function GroupConfirmDialogs({ group, myRole, pending, busyKey, onConfirm
     </ConfirmDialog>
     <ConfirmDialog open={pending?.kind === "archive"} title={group.archived_at ? `Restore ${group.name}?` : `Archive ${group.name}?`} confirmLabel={group.archived_at ? "Restore group" : "Archive group"} danger={!group.archived_at} busy={busyKey === "confirm"} onConfirm={onConfirm} onCancel={onCancel}>
       <p className="m-0">{group.archived_at ? "The group will appear in members' lists again." : "The group is hidden from members and stops accepting requests. Nothing is deleted: its members, resources, recordings and attendance are kept, and you can restore it later."}</p>
+    </ConfirmDialog>
+    <ConfirmDialog open={pending?.kind === "delete"} title={`Delete ${group.name} for good?`} confirmLabel="Delete group" danger busy={busyKey === "confirm"} onConfirm={onConfirm} onCancel={onCancel}>
+      <p className="m-0">The group, its member list, its waiting requests, its dates and its announcements are deleted and cannot be brought back. A group with attendance, recording or resource history cannot be deleted; keep it archived instead.</p>
     </ConfirmDialog>
   </>;
 }

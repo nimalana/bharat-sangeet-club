@@ -8,6 +8,8 @@ Every section is in the order the steps are done. The step that is easy to forge
 
 **How to apply.** One file at a time, in the order of the sections (the SQL editor, or `supabase db query` for one file), not `supabase db push` of the whole folder: the files of section 3 have timestamps between files of section 1 (for example `20261127075000` sits between `20261127070300` and `20261127080000`), so a push would apply them in file-name order, or refuse the older ones. The first 63 files went to the test project this way. After section 3, a browser tab that still runs the old JavaScript meets the removed privileges (funding claims, finance document uploads): ask people to reload, or release at a quiet time.
 
+**Finance removed (29 Nov 2026).** The club decided not to run finances or reimbursements in the portal. `20261129000000_remove_finance.sql` drops every finance table, function and storage policy (and the `finance-private` bucket when it is empty), so the finance lines below are history: they say what those files did when they were applied, and the finance checks of step 2 no longer apply. Export the finance records first if they matter (`docs/RUNBOOK.md`, "Removing the finance tables").
+
 ## 1. Apply before the new frontend
 
 Everything that only adds, and a few files that also tighten something. The deployed frontend keeps working against all of it: an independent review ran the production frontend (`main`, ef7529a) against the database of this section on a local replay, 471 scenarios covering every call it makes, and no flow breaks. Seven files are not invisible, though (each answers with a readable sentence, never with damage to data), and they are in this section on purpose:
@@ -39,7 +41,7 @@ Everything that only adds, and a few files that also tighten something. The depl
 
 The branch that carries the shell's Pending and Rejected screens and the Sign-up requests page (`features/shell/components/membership-screens.tsx`, `features/admin/components/signup-requests-panel.tsx`). Check it against the database of step 1: sign in as an executive, open Sign-up requests (it reads `list_pending_members`, which only exists after `20261128010000`); an executive's menu shows the count of people waiting.
 
-Finance (4.2), signed in as a member and as an executive:
+Finance (4.2), signed in as a member and as an executive (no longer applies: the finance screen was removed on 29 Nov 2026):
 
 - a request with a receipt is saved and its receipt appears on it (one call to `register_finance_document`);
 - a club purchase for an event, with its event details, is accepted;
@@ -49,7 +51,7 @@ Access rules and audit (4.3, 4.4), signed in as the person named:
 - an ordinary member of a group does not see a group file marked "Executives only" in the group's list, and cannot open it by its path;
 - an executive still sees and opens it;
 - a person who left a group no longer sees that group's attendance history and can still see the groups they are in;
-- every save still works: an announcement, an event, an archive upload, a recording (draft and publish), a resource folder and a resource upload, a funding claim (the screens send the person's own id; a refusal here says "... must be the signed-in member");
+- every save still works: an announcement, an event, an archive upload, a recording (draft and publish), a resource folder and a resource upload (the screens send the person's own id; a refusal here says "... must be the signed-in member");
 - an executive who changes a group, event or announcement can then find the change by calling the REST rpc `list_content_audit` with their own session (it answers 42501 in the plain SQL editor, which has no signed-in person; as the database owner read `select * from public.content_audit_log order by id desc limit 20` instead).
 
 Do not apply anything of section 3 before this is live and checked.
@@ -72,6 +74,7 @@ Each of these breaks the frontend deployed before this one, or changes what a pe
 - `20261128030300_text_length_limits.sql` (4.3/4.4): 56 upper bounds on free-text columns (NOT VALID, see "Manual steps"). A few deployed textareas have no `maxLength` (a recording or event description, the treasurer's note, a notation text); a pasted wall of text is refused with an error toast. Every limit is above what a screen's own `maxLength` allows.
 - `20261128030400_close_legacy_transactions.sql` (4.3): revokes the last privilege (SELECT) on the legacy `transactions` ledger from `anon` and `authenticated`. Nothing in this repository reads it; the deployed frontend is not this repository, so this waits for the deploy. The rows stay (owner and service role keep them).
 - `20261128030600_storage_bucket_limits.sql` (4.4, P3-01): file size and type lists on `club-archive`, `recordings`, `recording-notations` and `club-resources` (and `public = false`). Refuses an upload over 500 MiB (media), 25 MiB (notation files) or 100 MiB (library), and a type that is not on the list (a web page, an SVG, a script, an executable). Nothing already stored is touched.
+- `20261129000000_remove_finance.sql`: drops the finance and reimbursement tables (including the legacy `transactions` ledger), every finance function, the storage policies of `finance-private`, and the bucket itself when it holds no files. An older frontend's finance screen would answer with errors, so this waits for a frontend without it. **It deletes every finance record:** export them first (`docs/RUNBOOK.md`, "Removing the finance tables"). If the bucket still holds files it stays, with no policy, until it is emptied and deleted in the dashboard. It also changes the wording of "Remove" for a member with recording history: "This member has recording history, so the account cannot be deleted. Deactivate it instead."
 
 ## Checks after step 3
 
@@ -92,7 +95,7 @@ Each of these breaks the frontend deployed before this one, or changes what a pe
 1. **Validate the NOT VALID constraints**, some days after step 3, when no old row is over a limit. They are enforced on every new and every changed row from the moment they exist; an OLD row that is over a limit cannot be edited until it is shortened. Run the query in the header of `20261128030300_text_length_limits.sql` (it counts the rows over each `*_max_length` limit), shorten what it finds, then `alter table public.<table> validate constraint <name>;` (a SHARE UPDATE EXCLUSIVE lock: reads and writes continue). Same for `archive_items_public_not_executives` (rows that are public and executives-only at once: `select id, title from public.archive_items where is_public and visibility = 'executives';`; make them members-only or public deliberately, then validate).
 2. **Retention of the audit trail.** `content_audit_log` is append-only, also for the owner (a trigger that fires ALWAYS refuses UPDATE, DELETE and TRUNCATE). To purge old rows, the database owner does it deliberately: `alter table public.content_audit_log disable trigger refuse_content_audit_change;`, delete, `enable trigger` again. Nothing purges it automatically.
 3. **Dashboard upload limit.** Supabase has a project-wide upload limit (Storage settings). It applies on top of the bucket limits and the smaller one wins; raise it to at least 500 MiB if recordings of that size are expected.
-4. **NaN amounts (second review, F1).** Run this as the database owner BEFORE `20261128032000_money_amounts_refuse_nan.sql`, and again before validating:
+4. **NaN amounts (second review, F1).** (Only for a database that still has the finance tables, that is before `20261129000000_remove_finance.sql`; afterwards only `transactions` had such a column and it is gone too.) Run this as the database owner BEFORE `20261128032000_money_amounts_refuse_nan.sql`, and again before validating:
    ```sql
    select 'finance_expenses' as tbl, id from public.finance_expenses where amount = 'NaN'
    union all select 'finance_payments', id from public.finance_payments where amount = 'NaN'

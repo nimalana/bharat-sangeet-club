@@ -1,7 +1,7 @@
-// The five heavy screens (attendance, finances, the resource library, the recording workspace and the club archive
+// The four heavy screens (attendance, the resource library, the recording workspace and the club archive
 // manager) are loaded when first opened. Until the file arrives the page shows a loading line, not a blank.
 //
-// Replaces shell-resilience "every code-split screen has a loading fallback" (it read the five `dynamic(...)` lines
+// Replaces shell-resilience "every code-split screen has a loading fallback" (it read the `dynamic(...)` lines
 // and checked each for `loading: SectionLoading`). Each test below opens one screen for the first time in this file,
 // so the screen's file really is being fetched when the check runs: that is why they are kept in a file of their own.
 
@@ -28,7 +28,6 @@ describe("a code-split screen shows a loading line until its file has arrived", 
     fake.rpc("get_attendance_overview").reply(ok({}));
     await firstVisit("attendance", "member", "Attendance");
   });
-  it("finances", async () => { await firstVisit("finances", "executive", "Club finances"); });
   it("the resource library", async () => { await firstVisit("documents", "member", "Resources"); });
   it("the recording workspace and, for executives, the club archive manager", async () => {
     await firstVisit("recordings", "executive", "Recordings", 2, "Club and concert recordings");

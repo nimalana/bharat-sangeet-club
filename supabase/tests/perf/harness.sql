@@ -118,7 +118,6 @@ begin
     ('res_path', (select storage_path from public.resources where node_kind = 'file' and status = 'ready' and subgroup_id is null and visibility = 'members' and storage_bucket = 'club-resources' order by id limit 1)),
     ('arch_path', (select storage_path from public.archive_items where subgroup_id is null and visibility = 'members' and type = 'document' order by id limit 1)),
     ('note_path', (select storage_path from public.recording_notes where storage_path is not null order by id limit 1)),
-    ('fin_path', (select storage_path from public.finance_documents order by id limit 1)),
     ('exc_path', (select proof_path from public.attendance_excuses where proof_path is not null order by id limit 1)),
     ('res_paths50', (select 'array[' || string_agg(quote_literal(storage_path), ',') || ']' from (select storage_path from public.resources where node_kind = 'file' and storage_bucket = 'club-resources' and status = 'ready' and visibility = 'members' order by id limit 50) s)),
     ('rec_with_notes', (select min(recording_id)::text from public.recording_notes));

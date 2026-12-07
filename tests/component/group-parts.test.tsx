@@ -93,6 +93,20 @@ describe("DiscoverGroups", () => {
     expect(screen.getByText("6", { selector: ".group-list-heading span" })).toBeInTheDocument();
   });
 
+  it("a pending or waitlisted card offers Withdraw when the page can take it back, and calls back with the group", () => {
+    const onWithdraw = vi.fn();
+    const memberships: Record<number, SubgroupMembership> = { 4: { ...status("pending"), subgroup_id: 4 }, 5: { ...status("waitlisted"), subgroup_id: 5 } };
+    const groups = [group(4, "Pending"), group(5, "Waiting"), group(6, "Fresh")];
+    const { rerender } = render(<DiscoverGroups groups={groups} membershipFor={(id) => memberships[id]} joining={null} onJoin={vi.fn()} onWithdraw={onWithdraw} />);
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw your request to join Pending" }));
+    expect(onWithdraw).toHaveBeenLastCalledWith(groups[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw your request to join Waiting" }));
+    expect(onWithdraw).toHaveBeenLastCalledWith(groups[1]);
+    expect(screen.queryByRole("button", { name: "Withdraw your request to join Fresh" })).not.toBeInTheDocument();
+    rerender(<DiscoverGroups groups={groups} membershipFor={(id) => memberships[id]} joining={null} onJoin={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /Withdraw/ })).not.toBeInTheDocument();
+  });
+
   it("only the card being joined says Sending… and is disabled", () => {
     render(<DiscoverGroups groups={[group(1, "One", { enrollment_mode: "open" }), group(2, "Two", { enrollment_mode: "open" })]} membershipFor={() => undefined} joining={2} onJoin={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Sending…" })).toBeDisabled();

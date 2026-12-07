@@ -10,7 +10,7 @@ web
 
 - Prospective members, families, collaborators, and concertgoers use the public site to understand Bharat Sangeet and experience its work.
 - Club members use the private portal to follow announcements, dates, resources, recordings, photos, subgroups, and their own attendance.
-- Executives and administrators use the portal to run meetings, attendance, finances, reimbursements, funding claims, membership, content, and permissions.
+- Executives and administrators use the portal to run meetings, attendance, membership, content, and permissions.
 
 ## Product Purpose
 
@@ -23,7 +23,7 @@ One system connects the public identity of a university Indian classical music o
 ## Operating Context
 
 - Members frequently move between the whole-club workspace and one or more subgroup workspaces.
-- Club operations include announcements, dates, documents, recordings, photos, attendance, finances, reimbursements, funding claims, member records, and administration.
+- Club operations include announcements, dates, documents, recordings, photos, attendance, member records, and administration. The portal does not handle money: finances and reimbursements were removed on 29 Nov 2026.
 - Attendance happens at full-group and subgroup meetings through short-lived check-in codes, executive review, and absence excuses.
 - The experience must work for quick mobile check-ins as well as denser desktop administration.
 
@@ -33,7 +33,7 @@ One system connects the public identity of a university Indian classical music o
 - Club-wide and subgroup scope must remain understandable and consistent.
 - Members may belong to multiple subgroups; executives manage club operations and all subgroups; administrators additionally manage identities and permissions.
 - Authorization remains enforced in Supabase and all database changes remain versioned migrations.
-- Private member, subgroup, attendance, and finance information must not leak into public surfaces.
+- Private member, subgroup, and attendance information must not leak into public surfaces.
 - Async actions need visible loading, disabled, success, error, and recovery states.
 
 ## Brand Commitments

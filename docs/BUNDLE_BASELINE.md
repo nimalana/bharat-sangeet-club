@@ -21,7 +21,7 @@ number, so the gain cannot be given back unnoticed. The R4 CSS split removed the
 
 kB = 1000 bytes, as Next prints. gzip is level 9, brotli quality 11. Also in the JSON: JS that no route loads on a first visit
 ("lazy"): 171.6 kB gzip, 609.8 kB raw, 8 chunks. That is the legacy-browser polyfill chunk, the Tone.js / wavesurfer.js chunk loaded
-on demand by the recording player, the attendance, finance and resources screens, and a few small split chunks (the R0 value was 163.2 kB
+on demand by the recording player, the attendance and resources screens (the finance screen was removed on 29 Nov 2026), and a few small split chunks (the R0 value was 163.2 kB
 in 7 chunks: the data layer and hooks of R2/R3 add code to the screens that were already loaded on demand).
 
 What this means for the refactor: about 146 kB gzip of every route is Next/React and the shared layout, and the portal itself

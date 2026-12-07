@@ -15,7 +15,7 @@ import { screenLoaders, type ScreenName } from "../screen-loaders";
 // several at once. It stops on its own when the person signs out, changes role or leaves the page, and does nothing when the connection is slow or the person
 // asked their browser to save data. A file that cannot be fetched is forgotten: the screen asks for it again when it is opened and shows its own error then.
 const SECTION_SCREENS: readonly (readonly [Section, ScreenName])[] = [
-  ["calendar", "calendar"], ["members", "members"], ["attendance", "attendance"], ["documents", "resources"], ["recordings", "recordings"], ["finances", "finance"],
+  ["calendar", "calendar"], ["members", "members"], ["attendance", "attendance"], ["documents", "resources"], ["recordings", "recordings"],
 ];
 
 /** The screens to fetch for a role, in order. */

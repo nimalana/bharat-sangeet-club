@@ -15,7 +15,7 @@ export function smokeScreen(role, screen, options = {}) {
     options.expected?.(guard);
     await openScreen(page, screen);
     await expectLandmarks(page, screen, kind, fx());
-    await expectAbsences(page, screen, kind, fx());
+    await expectAbsences(page, screen, kind);
     await options.after?.(page, { guard, fx: fx() });
     await expectNoClippedLabels(page);
     if (options.shot !== false) await shoot(page, { role, screen, run: fx().run });

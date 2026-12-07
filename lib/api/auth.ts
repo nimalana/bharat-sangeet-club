@@ -43,6 +43,20 @@ export function onAuthChange(listener: (user: User | null) => void): () => void 
   return () => data.subscription.unsubscribe();
 }
 
+/**
+ * Deletes the signed-in person's own account (a member leaving the club) or withdraws their pending sign-up, then clears this
+ * browser's saved sign-in. The database refuses, in words, a deactivated or declined account, the last administrator, and an
+ * account with recordings or other records that must keep their owner; nothing is removed then and the person stays signed in.
+ * Deleting the account ends its sessions on the server, so the sign-out afterwards only has to forget the local one.
+ */
+export async function deleteOwnAccount(): Promise<void> {
+  const db = client();
+  const { error } = await db.rpc("delete_own_account");
+  if (error) throw toApiError(error);
+  // The server session is already gone: a global sign-out would answer 403. Forget this browser's copy; a failure here is not a failure of the delete.
+  await db.auth.signOut({ scope: "local" }).catch(() => {});
+}
+
 /** Signs this browser out. */
 export async function signOut(): Promise<void> {
   const { error } = await client().auth.signOut();

@@ -41,18 +41,17 @@ and commit the result.
 A SQL test file runs in one transaction, so it cannot show a race or a deadlock.
 `supabase/tests/concurrency/*.sh` can: each script clones the replayed database,
 commits its own data, and drives two `psql` connections against each other
-(for example, one expense claimed from two sessions at once, or void and
-withdraw on the same request released together). `scripts/db-replay.sh` runs
+(for example, two executives deciding the same sign-up at once). `scripts/db-replay.sh` runs
 them after the SQL tests. To run one by hand against a cluster left up with
 `KEEP=1`:
 
 ```bash
-PGHOST=<socket dir> PGPORT=<port> PGUSER=postgres bash supabase/tests/concurrency/80_finance_locks.sh
+PGHOST=<socket dir> PGPORT=<port> PGUSER=postgres bash supabase/tests/concurrency/76_membership_gate_review_race.sh
 ```
 
 The scripts need no other connection to the `postgres` database while they
-clone it. The lock order they check is written in
-`20261127050000_finance_claim_locking.sql`.
+clone it. Each script says at its top which migration's
+locking it checks.
 
 ## Tests that need rows from before a migration
 
@@ -66,7 +65,7 @@ copied and how, then applies it again (with new legacy rows, an edited copy and
 a path that already has a row) to show the copy is safe to repeat. It sits in
 `concurrency/` only because `scripts/db-replay.sh` already runs every script
 there; it uses one connection and leaves the replayed database alone. Run it by
-hand the same way as the finance one. For another migration with a data step,
+hand the same way as the review-race one. For another migration with a data step,
 copy it and change the target file name and the seed.
 
 ## The grants matrix and new tables
@@ -102,12 +101,12 @@ database has, and what each run needed (none of them changes an assertion):
 
 - **`auth.users.id` has no default** on the hosted project. `test.make_user` and the four direct inserts in
   `76_membership_gate` supply `id`, `instance_id`, `aud`, `role`, `created_at` and `updated_at`.
-- **`\ir` lines** (`72_grants_matrix`, `76_membership_gate`, `77_storage_bucket_limits`, `81_finance_register`) are psql
+- **`\ir` lines** (`72_grants_matrix`, `76_membership_gate`, `77_storage_bucket_limits`) are psql
   meta-commands; the editor cannot run them, so the migration text is pasted in their place.
 - **`76_membership_gate` has two `begin;`...`rollback;` blocks**: the helpers are created again after each `begin;`.
 - **Storage deletes**: the hosted `storage.protect_delete()` trigger refuses a SQL delete from `storage.objects` unless the
   transaction sets `storage.allow_delete_query = 'true'` (the Storage API sets the same). Suites that delete objects
-  (`70_*`, `71_*`, `78_*`, `80_finance_documents`, `81_finance_register`, `76_membership_gate_every_object`) get that line.
+  (`70_*`, `71_*`, `78_*`, `76_membership_gate_every_object`) get that line.
 - **`72_grants_matrix`, default privileges**: the hosted project has default ACLs of its own for `supabase_admin` and for the
   `storage`, `graphql` and `realtime` schemas that give new objects to `anon` and `authenticated`. They apply to objects
   those roles create, not to what our migrations (run as `postgres`) create, so the check is limited to `public` and
@@ -117,6 +116,6 @@ database has, and what each run needed (none of them changes an assertion):
   the test.
 - **Collation**: the replay cluster uses the C collation, hosted uses `en_US.UTF-8` (`'club'` sorts before `'G'`). Ordered
   text in assertions says `collate "C"` so the result does not depend on it (found by `77_former_member_reads`).
-- **Global counts**: suites such as `76_membership_gate` (`count(*) from public.announcements = 1`) and `50_finance`,
-  `80_finance_summary`, `90_attendance_light` assume an otherwise empty project. Run `scripts/e2e/cleanup.*` first
+- **Global counts**: suites such as `76_membership_gate` (`count(*) from public.announcements = 1`) and
+  `90_attendance_light` assume an otherwise empty project. Run `scripts/e2e/cleanup.*` first
   (README there) and check `cleanup-check.sql`.

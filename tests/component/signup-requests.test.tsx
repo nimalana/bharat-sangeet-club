@@ -5,10 +5,12 @@
 //  Approve and Decline send exactly review_pending_member(p_member_id, p_approved, p_reason), Decline asks for an optional reason;
 //  what each outcome says (success toast, error toast with the database's words) and that the queue and the menu count are read again;
 //  a failed read is never "nobody is waiting".
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { deferred, fail, fake, ok } from "../support/fake-supabase";
 import { openPortal } from "../support/portal";
+import { notifySpy } from "../support/helpers";
+import { SignupRequestsPanel } from "../../features/admin/components/signup-requests-panel";
 
 const request = (id: string, name: string, over: Record<string, unknown> = {}) => ({ member_id: id, full_name: name, email: `${id}@x.test`, status: "pending", requested_at: "2026-10-01T12:00:00Z", decided_at: null, decided_by_name: null, reason: "", ...over });
 const declined = (id: string, name: string, over: Record<string, unknown> = {}) => request(id, name, { status: "rejected", decided_at: "2026-10-03T12:00:00Z", decided_by_name: "Chitra Iyer", reason: "Not a student", ...over });
@@ -228,5 +230,45 @@ describe("the Admin page", () => {
     await waitFor(() => expect(within(log).getByText("Sign-up approved")).toBeInTheDocument());
     expect(within(log).getByText("Sign-up declined")).toBeInTheDocument();
     expect(within(log).queryByText("Admin action")).not.toBeInTheDocument();
+  });
+});
+
+describe("Delete on a declined sign-up (the Admin page: administrators only; the same Delete is on every row)", () => {
+  async function renderPanel(canDelete: boolean) {
+    fake.rpc("list_pending_members").reply(ok([declined("u-3", "Dev Nair")]));
+    render(<SignupRequestsPanel canDelete={canDelete} />);
+    await screen.findByText("Dev Nair");
+  }
+
+  it("the executives' queue has no Delete", async () => {
+    await openQueue([declined("u-3", "Dev Nair")]);
+    expect(screen.queryByRole("button", { name: "Delete Dev Nair" })).not.toBeInTheDocument();
+  });
+
+  it("asks first; Cancel sends nothing; confirming sends admin_delete_member, says so and reads the queue again", async () => {
+    const notify = notifySpy();
+    await renderPanel(true);
+    fireEvent.click(screen.getByRole("button", { name: "Delete Dev Nair" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Delete Dev Nair's sign-up?" })).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(fake.rpc("admin_delete_member").calls).toHaveLength(0);
+    fake.rpc("admin_delete_member").reply(ok(null));
+    fake.rpc("list_pending_members").reply(ok([]));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Dev Nair" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete sign-up" }));
+    await waitFor(() => expect(notify.find("Dev Nair's sign-up was deleted")).toBeTruthy());
+    expect(fake.rpc("admin_delete_member").calls[0].payload).toEqual({ p_target_id: "u-3" });
+    await waitFor(() => expect(screen.queryByText("Dev Nair")).not.toBeInTheDocument());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("a refusal is said in the database's words and nothing is reported as deleted", async () => {
+    const notify = notifySpy();
+    await renderPanel(true);
+    fake.rpc("admin_delete_member").reply(fail("Only administrators can remove members"));
+    fireEvent.click(screen.getByRole("button", { name: "Delete Dev Nair" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete sign-up" }));
+    await waitFor(() => expect(notify.find(/Only administrators can remove members/).tone).toBe("error"));
+    expect(notify.messages()).not.toContain("Dev Nair's sign-up was deleted");
   });
 });

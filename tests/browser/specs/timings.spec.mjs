@@ -1,6 +1,6 @@
 // Real load numbers from a real browser (run with `npm run test:browser:timings`; it is not part of `npm run test:browser`).
 // For each role and screen, 5 runs of each of two kinds, a fresh browser context every time (empty HTTP cache, only the saved sign-in):
-//   load  the address is opened ("/?page=finances"), as a bookmark or a reload does it
+//   load  the address is opened ("/?page=attendance"), as a bookmark or a reload does it
 //   nav   the shell is already up on the Overview and the person clicks the navigation entry
 // Per run: time until the screen's content is visible, the Supabase requests (which, how many, in how many waves), the browser's navigation timing, and
 // what is on top while the page starts (the public landing page, the loading screen, the portal: see "first paint" below).
@@ -13,12 +13,12 @@ import { loadState } from "../support/state.mjs";
 import { SCREEN_PATH, landmarks, profileKind } from "../support/screens.mjs";
 
 const RUNS = Number(process.env.E2E_TIMING_RUNS || 5);
-const LABEL = { home: "Overview", groups: "My Groups", calendar: "Calendar", members: "Members", attendance: "Attendance", recordings: "Recordings", documents: "Resources", finances: "Finances", admin: "Admin" };
+const LABEL = { home: "Overview", groups: "My Groups", calendar: "Calendar", members: "Members", attendance: "Attendance", recordings: "Recordings", documents: "Resources", admin: "Admin" };
 const SCREENS = {
-  member: ["home", "groups", "calendar", "members", "attendance", "recordings", "documents", "finances"],
-  manager: ["home", "groups", "attendance", "finances"],
-  executive: ["home", "groups", "calendar", "members", "attendance", "recordings", "documents", "finances"],
-  admin: ["home", "groups", "calendar", "members", "attendance", "recordings", "documents", "finances", "admin"],
+  member: ["home", "groups", "calendar", "members", "attendance", "recordings", "documents"],
+  manager: ["home", "groups", "attendance"],
+  executive: ["home", "groups", "calendar", "members", "attendance", "recordings", "documents"],
+  admin: ["home", "groups", "calendar", "members", "attendance", "recordings", "documents", "admin"],
 };
 
 // Records, frame by frame, what is on top at the middle of the page: the prerendered public site, the loading screen or the portal.
@@ -36,10 +36,10 @@ const TOP_SCRIPT = () => {
   requestAnimationFrame(tick);
 };
 
-// A group manager is a plain member, but not the member the fixture requests and meetings belong to: for them the Finances and
-// Attendance screens are proven by their own heading and form (the content of "my reimbursements" is member1's).
+// A group manager is a plain member, but not the member the fixture meetings belong to: for them the Attendance screen is
+// proven by its own heading and form.
 async function waitLandmarks(page, role, screen, state) {
-  const only = role === "manager" ? ({ finances: 1, attendance: 2 }[screen] ?? Infinity) : Infinity;
+  const only = role === "manager" ? ({ attendance: 2 }[screen] ?? Infinity) : Infinity;
   for (const { locator } of landmarks(page, screen, profileKind(role), state.fx).slice(0, only)) await locator.waitFor({ state: "visible", timeout: 30_000 });
 }
 
@@ -169,7 +169,7 @@ async function oneRevisit(browser, role, screen, results) {
 for (const role of ["member", "executive"]) {
   test(`timings: revisiting a screen (${role})`, async ({ browser }) => {
     test.setTimeout(10 * 60_000);
-    for (const screen of ["groups", "members", "attendance", "recordings", "documents", "finances"]) for (let run = 0; run < RUNS; run += 1) await oneRevisit(browser, role, screen, results);
+    for (const screen of ["groups", "members", "attendance", "recordings", "documents"]) for (let run = 0; run < RUNS; run += 1) await oneRevisit(browser, role, screen, results);
   });
 }
 

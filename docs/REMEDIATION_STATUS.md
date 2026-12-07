@@ -1,5 +1,7 @@
 # Remediation status
 
+> **29 Nov 2026: finance and reimbursements removed.** The club decided not to run finances or reimbursements in the portal. The finance screens, `lib/api/finance.ts`, their tests and (through `supabase/migrations/20261129000000_remove_finance.sql`) every finance table, function and storage policy are gone. The finance items (P0-05, P0-06, P1-03, P1-04, P1-05, P1-12, P2-01 to P2-07, P2-13, review finding F1, and the finance parts of P1-08, P2-10 to P2-12, P2-15, P3-01, P3-11 and F3) are closed by that removal; the files they cite no longer exist. What this page says about finance is kept as history and needs no further work.
+
 One page that answers, for every item of [`ISSUE_REGISTER.md`](./ISSUE_REGISTER.md): what was done about it, where, how it is proven, and what is still open. It exists because the plan's Phase 4 definition of done says "every P0 and P1 item is closed or has a written reason".
 
 Written 28 Nov 2026 on branch `docs-remediation`, from `phase-3-integrate` (`8c7bfaa`). That branch holds Phases 1 to 4 and Phase 3: `phase-4-integrate` is an ancestor of it. `main` is still at `ef7529a` (20 Sep 2026): **nothing in this page is merged, deployed or applied to the production database.** "Fixed" means fixed in this branch and proven the way the table says. The order of release matters for several items: see "Release steps that still have to happen" below and [`RELEASE_ORDER.md`](./RELEASE_ORDER.md).
@@ -92,7 +94,7 @@ On a clean replay of all 79 migrations (`20260810000000` to `20261128031000`) on
 | `eslint .` | 0 errors, 12 warnings (all `no-img-element`) |
 | `scripts/contract-check/run.sh` | 0 failures: 64 RPC calls, 78 table calls, 16 storage clients checked against the replayed database; the P1-08 scan found 29 `currentTarget` reads and 0 after an `await` |
 
-**Run later on the test project `bharat-sangeet-test` (29 Nov 2026):** all 82 migrations applied there, the generated types identical to `lib/database.types.ts`, 43 of 43 SQL suites pass on the hosted database (hosted Postgres sorts text differently, so five suites got an explicit `collate "C"`), the API end-to-end suite passes 122 of 122, and the browser suite passes 56 tests with 4 known-problem tests skipped (`tests/browser`, production build in real Chromium; the colour-contrast question and the cosmetic notes are in `KNOWN_GAPS.md` section 5). The test counts above in this section were taken before that run.
+**Run later on the test project `bharat-sangeet-test` (29 Nov 2026):** all 82 migrations applied there, the generated types identical to `lib/database.types.ts`, 43 of 43 SQL suites pass on the hosted database (hosted Postgres sorts text differently, so five suites got an explicit `collate "C"`), the API end-to-end suite passes 122 of 122, and the browser suite passes 56 tests with 4 known-problem tests skipped (`tests/browser`, production build in real Chromium; the colour-contrast question and the cosmetic notes are in `KNOWN_GAPS.md` section 6). The test counts above in this section were taken before that run.
 
 **Not run, and not verified:** production (its schema, data volumes and Auth settings were never read), other browsers than Chromium, real phones, the CDN, Google sign-in, real email, hosted Storage limits above the test project's.
 

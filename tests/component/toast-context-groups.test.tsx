@@ -56,11 +56,11 @@ describe("MemberAccessActions", () => {
   });
 
   it("a refusal is an alert", async () => {
-    fake.rpc("admin_delete_member").reply(fail("This account has finance history"));
+    fake.rpc("admin_delete_member").reply(fail("This account has recording history"));
     inProvider(<MemberAccessActions member={{ id: "u-2", full_name: "Bala Menon", email: "bala@x.test", status: "deactivated" }} isSelf={false} onChanged={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete account" }));
-    await waitFor(() => expect(toast()).toHaveTextContent("! This account has finance history"));
+    await waitFor(() => expect(toast()).toHaveTextContent("! This account has recording history"));
     expect(toast()).toHaveAttribute("role", "alert");
   });
 });

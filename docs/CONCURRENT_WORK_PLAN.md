@@ -1,5 +1,7 @@
 # Concurrent Issue-Resolution Plan
 
+> **29 Nov 2026: finance and reimbursements removed.** The club decided not to run finances or reimbursements in the portal. The finance screens, `lib/api/finance.ts`, their tests and (through `supabase/migrations/20261129000000_remove_finance.sql`) every finance table, function and storage policy are gone. The finance work in this plan is dropped. What this page says about finance is kept as history and needs no further work.
+
 Last updated: **August 19, 2026**
 
 This plan divides the [issue register](./ISSUE_REGISTER.md) among **Nimalan Arulvelan**, **Aditya Mehta**, and **Pranav** so all three can work concurrently with minimal file and migration conflicts. The three work branches are combined on an integration branch only after each owner completes their assigned verification.

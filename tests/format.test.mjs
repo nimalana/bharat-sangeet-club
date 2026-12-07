@@ -1,11 +1,11 @@
-// lib/format.ts replaces five private copies: formatDate in app/portal.tsx, app/resources.tsx and
-// components/recordings/recording-workspace.tsx, money in app/finance.tsx, initials in app/portal.tsx.
+// lib/format.ts replaces private copies: formatDate in app/portal.tsx, app/resources.tsx and
+// components/recordings/recording-workspace.tsx, initials in app/portal.tsx.
 // The OLD functions are kept below, word for word, as the reference: the shared ones must give exactly their output for
 // every input a call site can pass (timestamps as Postgres writes them, a date-only value, a missing one), in several
 // viewer time zones. Where the old copies differed (an unreadable value, an empty one), the difference is pinned too.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatDate, formatDateOrNone, formatMoney, initials, toLocalInputValue } from "../lib/format.ts";
+import { formatDate, formatDateOrNone, initials, toLocalInputValue } from "../lib/format.ts";
 
 // ---- the old copies, unchanged -------------------------------------------------------------------------------------
 const oldPortalFormatDate = (value) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(new Date(value));
@@ -14,7 +14,6 @@ const oldResourcesFormatDate = (value) => {
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(new Date(value));
 };
 const oldRecordingsFormatDate = (value) => new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-const oldMoney = (value) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
 // The two copies of toLocalInputValue (attendance-corrections.tsx: toLocalInput, event-modal.tsx: toLocalInputValue), written out the same way.
 const oldToLocalInput = (value) => {
   const date = new Date(value);
@@ -72,14 +71,6 @@ test("a value that is not a date: the recordings copy's answer, where the portal
   assert.equal(formatDate("not a date"), oldRecordingsFormatDate("not a date"));
   assert.throws(() => oldPortalFormatDate("not a date"), RangeError);
   assert.throws(() => oldResourcesFormatDate("not a date"), RangeError);
-});
-
-test("formatMoney gives exactly the old money() output", () => {
-  const values = [0, 5, 12.5, 1234.567, 1e9, 0.005, 0.004, 99.995, -3, -0.01, 1234567.891, Number("12.50"), Number(null), Number(undefined), Number("abc"), Infinity, -Infinity];
-  for (const value of values) assert.equal(formatMoney(value), oldMoney(value), String(value));
-  assert.equal(formatMoney(1234.5), "$1,234.50");
-  assert.equal(formatMoney(0), "$0.00");
-  assert.equal(formatMoney(-3), "-$3.00");
 });
 
 test("initials gives exactly the old output: two capitals, 'BS' when there is no name", () => {
