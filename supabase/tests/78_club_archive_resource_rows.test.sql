@@ -8,8 +8,7 @@
 --      a row that was planted before the migration (the trigger cannot clean existing rows), and not a legacy copy.
 --   C. The same class in the bucket club-resources: a row must name a path in its creator's own folder, so a manager cannot
 --      register somebody else's abandoned object and then read, overwrite or delete it.
---   D. The same class for finance_documents, in the window before 20261128029000 revokes direct inserts (the test restores that
---      window by granting the insert and the old policy inside the transaction).
+--   (D, the same class for finance_documents, went with the finance feature: 20261129000000.)
 --   E. The table of policies where a row vouches for an object: asserted from the catalog so a new one has to be looked at.
 -- Failures are collected and raised together.
 begin;
@@ -197,22 +196,6 @@ begin
   insert into storage.objects (bucket_id, name) values ('club-resources', v_mgr_b || '/imp-1/Concert/a.pdf');
   perform test.m78c_eq('the registered file reads for group B', test.count_as(v_gm_b, format('select count(*) from storage.objects where bucket_id = ''club-resources'' and name = %L', v_mgr_b || '/imp-1/Concert/a.pdf')), 1);
 
-  -- -----------------------------------------------------------------------------------------------------
-  -- D. finance_documents in the window before 20261128029000: restore the old insert policy and grant, inside this transaction.
-  -- -----------------------------------------------------------------------------------------------------
-  grant insert on public.finance_documents to authenticated;
-  create policy "m78c old members register own finance documents" on public.finance_documents
-    for insert to authenticated with check (uploaded_by = (select auth.uid()));
-  insert into storage.objects (bucket_id, name, owner_id) values ('finance-private', v_gm_a || '/receipt-of-a.pdf', v_gm_a::text);
-  perform test.m78c_expect('a member registers a finance document at another member''s receipt',
-    test.error_as(v_gm_b, format($q$insert into public.finance_documents (document_type, title, storage_path, mime_type, file_size_bytes, uploaded_by) values ('receipt', 'grab', %L, 'application/pdf', 10, auth.uid())$q$, v_gm_a || '/receipt-of-a.pdf')),
-    'The file must be stored in your own folder');
-  perform test.m78c_eq('the member cannot read the receipt', test.count_as(v_gm_b, format('select count(*) from storage.objects where bucket_id = ''finance-private'' and name = %L', v_gm_a || '/receipt-of-a.pdf')), 0);
-  perform test.m78c_expect('an executive registers a finance document at any path (not checked, by design: they read every finance file)',
-    test.error_as(v_exec, format($q$insert into public.finance_documents (document_type, title, storage_path, mime_type, file_size_bytes, uploaded_by) values ('receipt', 'exec doc', %L, 'application/pdf', 10, auth.uid())$q$, 'someone-else/exec.pdf')), null);
-  perform test.m78c_expect('a member registers a finance document in their own folder (what the old screens do)',
-    test.error_as(v_gm_b, format($q$insert into public.finance_documents (document_type, title, storage_path, mime_type, file_size_bytes, uploaded_by) values ('receipt', 'mine', %L, 'application/pdf', 10, auth.uid())$q$, v_gm_b || '/mine.pdf')), null);
-
 
   -- -----------------------------------------------------------------------------------------------------
   -- E. Catalog: the storage policies where a row vouches for an object, and the guard each one has. A new policy that
@@ -226,8 +209,7 @@ begin
       'Members read accessible recordings', 'Members update their recording files', 'Members delete their recording files',   -- recordings: own folder + bucket bound (32100)
       'Members read accessible recording notation', 'Members delete their recording notation',                                 -- recording_notes: own folder bound (30000), one bucket
       'Members read permitted archive files', 'Visitors stream public concert files',                                          -- archive_items: executives write; resources: guard_resource_file_rows (32200)
-      'Members read resource files', 'Update resource files: executives, or unfinished uploads', 'Delete resource files: executives, or unfinished uploads',  -- resources: guard_resource_file_rows (32200)
-      'Members read permitted finance files');                                                                                 -- finance_documents: register_finance_document, guard_finance_document_path (32200)
+      'Members read resource files', 'Update resource files: executives, or unfinished uploads', 'Delete resource files: executives, or unfinished uploads');  -- resources: guard_resource_file_rows (32200)
   perform test.m78c_expect('every policy where a row vouches for an object is known', case when v_msg is null then null else 'new or unknown: ' || v_msg end, null);
 
   select string_agg(what, E'\n  ') into v_msg from test.m78c_fail;

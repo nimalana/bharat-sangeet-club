@@ -182,11 +182,23 @@ describe("saving from the studio", () => {
   });
 
   it("a draft that is finished is updated by id with the same columns, and no uploader", async () => {
-    fake.from("recordings", "update").reply(ok(null));
+    fake.from("recordings", "update").reply(ok([{ id: 12 }]));
     await updateRecording(12, payload);
     const call = only(fake.from("recordings", "update").calls);
     expect(call.payload).toEqual(payload);
     expect(call.uses("eq")).toEqual([["id", 12]]);
+    expect(call.used("select", "id")).toBe(true);
+  });
+
+  it("a draft whose row was not changed (deleted meanwhile, or hidden) is a failure, not a save", async () => {
+    fake.from("recordings", "update").reply(ok([]));
+    expect(await caught(updateRecording(12, payload))).toMatchObject({ name: "ApiError", message: "This draft could not be saved. It may have been deleted." });
+  });
+
+  it("a new take moves a draft into the recordings bucket (a club archive copy that was replaced)", async () => {
+    fake.from("recordings", "update").reply(ok([{ id: 12 }]));
+    await updateRecording(12, { ...payload, storage_bucket: "recordings" });
+    expect(only(fake.from("recordings", "update").calls).payload).toEqual({ ...payload, storage_bucket: "recordings" });
   });
 
   it("a recording the database refuses throws an ApiError", async () => {
@@ -367,8 +379,14 @@ describe("the club archive", () => {
     fake.from("archive_items", "insert").reply(ok(null));
     await insertClubArchiveItem({ title: "Concert", description: "", storagePath: "u-me/x-a.mp3", visibility: "members", isPublic: false, raga: null, tala: null, uploadedBy: "u-me" });
     expect(only(fake.from("archive_items", "insert").calls).payload).toEqual({
-      title: "Concert", description: "", type: "recording", storage_path: "u-me/x-a.mp3", visibility: "members", is_public: false, raga: null, tala: null, uploaded_by: "u-me",
+      title: "Concert", description: "", type: "recording", storage_path: "u-me/x-a.mp3", visibility: "members", is_public: false, raga: null, tala: null, event_date: null, uploaded_by: "u-me",
     });
+  });
+
+  it("the concert date is stored when given", async () => {
+    fake.from("archive_items", "insert").reply(ok(null));
+    await insertClubArchiveItem({ title: "Concert", description: "", storagePath: "u-me/x-a.mp3", visibility: "members", isPublic: true, raga: null, tala: null, eventDate: "2026-11-14", uploadedBy: "u-me" });
+    expect(only(fake.from("archive_items", "insert").calls).payload).toMatchObject({ event_date: "2026-11-14", is_public: true });
   });
 
   it("every refused write throws an ApiError", async () => {

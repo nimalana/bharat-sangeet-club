@@ -85,33 +85,29 @@ Since the security headers (`next.config.ts`, plan 4.4 P3-02) the guard also fai
 
 For every role and screen (`support/smoke.mjs`, `support/screens.mjs`): the screen is opened by its address; **content** (not just the
 heading, several screens print the heading first and load data later) is visible; the navigation lists exactly what the role may open;
-what the role must not see is absent (no Admin entry, no ledger, no "New group", no date editing, ...); and the guard stays quiet.
+what the role must not see is absent (no Admin entry, no "New group", no date editing, ...); and the guard stays quiet.
 
 | File | Tests | Would catch |
 |---|---|---|
 | `specs/admin.spec.mjs` | Admin screen (members, audit, deactivated hidden by default), the administrator's navigation, every other screen with the "Admin view" label | A role gate that stops working; the Admin screen failing to load its three lists |
 | `specs/executive.spec.mjs` | The 8 screens as an executive, the navigation | A screen that stops loading its data, a console error, a 4xx/5xx, a missing landmark |
-| `specs/manager.spec.mjs` | Navigation, the waiting request and group settings in their group, no club-wide management, a member's finances and calendar | A group manager gaining or losing group powers, or gaining club powers |
-| `specs/member.spec.mjs` | The 8 screens as a member, the navigation | A member seeing the club ledger, an executive's expense, an Admin entry, a posting button |
+| `specs/manager.spec.mjs` | Navigation, the waiting request and group settings in their group, no club-wide management, a member's calendar | A group manager gaining or losing group powers, or gaining club powers |
+| `specs/member.spec.mjs` | The 8 screens as a member, the navigation | A member seeing an Admin entry or a posting button |
 | `specs/deactivated.spec.mjs` | Only the deactivated notice, no data request; no screen reachable by address; direct reads answered with nothing | A deactivated member reaching anything; a data request being sent before the status is known |
 | `specs/public.spec.mjs` | Landing page with the public archive and nothing from members; a public concert's signed link is requested in `club-archive`; sign-in screen; an old `/meetings` link | The public archive leaking a members-only item; a broken public page; a data request on the public site |
-| `specs/csp.spec.mjs` | The security headers on the running server (pages, a static file, an unknown address, the redirect), then the whole policy against real use: the studio recording audio and video from the browser's fake devices, wavesurfer and Tone.js, a receipt, a take, a PDF from a signed Storage address shown in an `<img>`, `<audio>`, `<video>` and `<iframe>` and as `blob:` addresses, the realtime socket, files opened in a new tab; and the other direction: a picture, script, frame, object, stylesheet, audio, form, `<base>`, connection, socket and `eval` aimed at a stranger are each refused and reported, the portal cannot be framed (with and without `X-Frame-Options`), and the browser parsed the Permissions-Policy as written | A policy that is too strict for a screen (a refused preview, recorder or player), too loose (`unsafe-eval`, a missing header, report-only instead of enforced), or a header lost from some kind of response |
+| `specs/csp.spec.mjs` | The security headers on the running server (pages, a static file, an unknown address, the redirect), then the whole policy against real use: the studio recording audio and video from the browser's fake devices, wavesurfer and Tone.js, an image, a take, a PDF from a signed Storage address shown in an `<img>`, `<audio>`, `<video>` and `<iframe>` and as `blob:` addresses, the realtime socket, files opened in a new tab; and the other direction: a picture, script, frame, object, stylesheet, audio, form, `<base>`, connection, socket and `eval` aimed at a stranger are each refused and reported, the portal cannot be framed (with and without `X-Frame-Options`), and the browser parsed the Permissions-Policy as written | A policy that is too strict for a screen (a refused preview, recorder or player), too loose (`unsafe-eval`, a missing header, report-only instead of enforced), or a header lost from some kind of response |
 | `specs/write-journeys.spec.mjs` | 10 journeys, listed below | A journey breaking in the browser while every API test still passes |
 | `specs/findings.spec.mjs` | Product problems found by the first runs (F1 and F2 are fixed and now ordinary tests; F3 to F6 are `test.fixme`), see the end | Nothing until fixed, then the problem coming back |
 | `specs/timings.spec.mjs` | Not in the default run; see `docs/BROWSER_TIMINGS.md` | Nothing: it measures |
 
-The 10 journeys (each runs once, as the role that does it, and proves the effect outside the screen where that matters):
+The 4 journeys (each runs once, as the role that does it, and proves the effect outside the screen where that matters):
 
 1. member checks in to the open attendance session with its code, and the history shows it
-2. member submits a reimbursement with a receipt upload
-3. member uploads a recording, publishes it with a notation text note, and the note is there when it is opened
-4. member removes their own extra receipt: the toast reports success and the file is gone from `finance-private` storage
-5. group manager approves a join request and the member appears in the group
-6. executive marks an approved reimbursement paid through the confirm dialog
-7. executive creates a funding claim from an unclaimed expense
-8. executive removes a member's extra receipt: the toast reports success and the file is gone from storage
-9. executive deletes a resource: storage's own answer to the delete lists the file, the file's delete is sent before the row's, then the library no longer lists it (once the row is gone nobody can read the orphaned object, so "gone from storage" cannot be asked of storage afterwards)
-10. executive voids a club expense with a reason: it stays listed as voided and loses its actions
+2. member uploads a recording, publishes it with a notation text note, and the note is there when it is opened
+3. group manager approves a join request and the member appears in the group
+4. executive deletes a resource: storage's own answer to the delete lists the file, the file's delete is sent before the row's, then the library no longer lists it (once the row is gone nobody can read the orphaned object, so "gone from storage" cannot be asked of storage afterwards)
+
+The six finance journeys were removed with the finance screen on 29 Nov 2026.
 
 The tests assert on rendered output (visible text, roles, labels, CSS class names the screens already use) and on calls made. They never
 read source files, so they keep passing while R3 moves files. A CSS class is part of what the screens render; if R4 renames one, the
@@ -127,8 +123,7 @@ All titles are `[e2e] BR <name> <run id>` (`mark()` of `scripts/e2e/lib/ctx.mjs`
 * **recordings**: one published group-A take by member1 with a text note
 * **resources**: a folder with a link and a PDF inside, two top-level PDFs (one a journey deletes, one that stays)
 * **attendance**: a closed group-A meeting with marks, and an open group-A meeting whose check-in code is kept in the state
-* **finance**: member1's requests (two submitted with two receipts each, one approved to pay, one paid), club expenses (one to claim,
-  one to void, one on the fixture funding claim), the claim, recorded income
+* **image**: one PNG that member1 uploads to their own `recording-notations` folder (the CSP test shows it in an `<img>`)
 * **archive**: a public concert and a members-only recording
 
 ## Flags
@@ -180,13 +175,12 @@ audit list, because painting over them would still move everything below). Add a
 
 ## Cleaning up
 
-A run leaves behind what the app never hard-deletes (finance, attendance, groups, audit rows). In this order (full text in
+A run leaves behind what the app never hard-deletes (attendance, groups, audit rows). In this order (full text in
 `scripts/e2e/README.md`, "Cleaning up"):
 
 1. `node scripts/e2e/cleanup.mjs` (storage objects)
 2. `scripts/e2e/cleanup.sql` in the SQL editor of the **test** project
-3. `node scripts/e2e/cleanup.mjs` again (the `finance-private` files can only go once their rows are gone)
-4. `scripts/e2e/cleanup-check.sql`: every count zero except `auth.users` (10 accounts)
+3. `scripts/e2e/cleanup-check.sql`: every count zero except `auth.users` (10 accounts)
 
 The suite never touches the accounts, except the two role changes and the victim's deactivation and reactivation.
 
@@ -203,9 +197,9 @@ the run that found them; the numbers are in `docs/BROWSER_TIMINGS.md`).
 | F2 (fixed) | minor | Attendance, member, phone (390 px) | The code field and the button are wider than the check-in card and stick out of its right edge (387 px against a card edge of 370 px). | `F1-F2-checkin-phone.png` | Let the field shrink (`min-width: 0`) and let the row wrap on narrow screens. |
 | F3 | minor | `/`, every signed-in role | A signed-in person sees the prerendered **public landing page** first (on top from about 80 to 240 ms, 5 of 5 runs), then the "Opening the club archive..." loading screen until about 660 ms, then the portal. | `F3-first-paint-before-javascript-runs.png` | Decide before first paint: a small inline script that checks for the stored session key and hides the public site (or shows the loading screen) when it exists. |
 | F4 | minor | My Groups, every role | The screen sends `GET subgroup_memberships` **twice** in the same wave (5 requests instead of 4). | `timings*.json` rows `groups` | Read memberships once and share the result between the two parts of the screen. |
-| F5 | minor | Attendance, Recordings, Resources, Finances, first open | The first Supabase request leaves 335 to 365 ms after the click, although the screen's script arrived after 60 to 90 ms and nothing is busy: first open costs 0.85 s (click) or 1.0 to 1.5 s (address) against 0.2 s for Groups. A revisit is 75 ms. | `docs/BROWSER_TIMINGS.md`, "Where real behaviour differs", point 1 | Profile the wait (suspected: React's 300 ms Suspense reveal throttle after the "Loading..." fallback). Load these scripts in the background once the Overview is up, or open the screen in a transition. |
+| F5 | minor | Attendance, Recordings, Resources, first open | The first Supabase request leaves 335 to 365 ms after the click, although the screen's script arrived after 60 to 90 ms and nothing is busy: first open costs 0.85 s (click) or 1.0 to 1.5 s (address) against 0.2 s for Groups. A revisit is 75 ms. | `docs/BROWSER_TIMINGS.md`, "Where real behaviour differs", point 1 | Profile the wait (suspected: React's 300 ms Suspense reveal throttle after the "Loading..." fallback). Load these scripts in the background once the Overview is up, or open the screen in a transition. |
 | F6 | minor | My Groups, every role | The one screen the per-account cache does not serve on a revisit: it waits for its requests every time (250 ms here, as long as the network makes it) while every other screen shows its last data within 75 to 105 ms. | `docs/BROWSER_TIMINGS.md`, revisit table | Put the Groups data through `lib/cache.ts` as the other screens do. |
 
 What the suite did **not** find is as important: no unexpected console error, page error, failed request or 4xx/5xx in any of the 39 default tests or the 275 timed runs, no role seeing
-what it must not see (Admin entry, club ledger, "New group", date editing, another member's expense), the deactivated member reaching nothing, and all 10 journeys working through the real UI with their effects
+what it must not see (Admin entry, "New group", date editing), the deactivated member reaching nothing, and all 4 journeys working through the real UI with their effects
 confirmed outside the screen (files really gone from storage, the toast reporting success).

@@ -5,13 +5,12 @@ import { LoadingBlock } from "../../../components/ui/loading-block";
 import { screenLoaders } from "../screen-loaders";
 
 // Each heavy screen is its own bundle, loaded when it is first opened, so the
-// audio libraries and finance code are not downloaded to read the calendar.
+// audio libraries and the resource library are not downloaded to read the calendar.
 // A screen whose file cannot be fetched is caught by SectionBoundary in the shell. The files are named in ../screen-loaders.ts, which the idle prefetch shares.
 const SectionLoading = () => <LoadingBlock role="status">Loading…</LoadingBlock>;
 export const AttendancePage = dynamic(() => screenLoaders.attendance().then((module) => module.AttendancePage), { ssr: false, loading: SectionLoading });
 export const MembersPage = dynamic(() => screenLoaders.members().then((module) => module.MembersPage), { ssr: false, loading: SectionLoading });
 export const CalendarPage = dynamic(() => screenLoaders.calendar().then((module) => module.CalendarPage), { ssr: false, loading: SectionLoading });
-export const FinancePage = dynamic(() => screenLoaders.finance().then((module) => module.FinancePage), { ssr: false, loading: SectionLoading });
 export const ResourceLibrary = dynamic(() => screenLoaders.resources().then((module) => module.ResourceLibrary), { ssr: false, loading: SectionLoading });
 export const RecordingWorkspace = dynamic(() => screenLoaders.recordings().then((module) => module.RecordingWorkspace), { ssr: false, loading: SectionLoading });
 export const ClubArchiveManager = dynamic(() => screenLoaders.clubArchive().then((module) => module.ClubArchiveManager), { ssr: false, loading: SectionLoading });

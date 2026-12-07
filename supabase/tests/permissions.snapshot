@@ -13,17 +13,7 @@ attendance_sessions  authenticated  SELECT
 attendance_settings  authenticated  SELECT
 content_audit_log  authenticated  SELECT
 events  authenticated  DELETE,INSERT,SELECT,UPDATE
-finance_audit_log  authenticated  SELECT
-finance_claim_documents  authenticated  SELECT
-finance_documents  authenticated  SELECT
-finance_expense_documents  authenticated  SELECT
-finance_expenses  authenticated  SELECT
-finance_payments  authenticated  SELECT
-finance_reimbursement_documents  authenticated  SELECT
-funding_claim_expenses  authenticated  SELECT
-funding_claims  authenticated  SELECT
 member_deactivations  authenticated  SELECT
-personal_reimbursements  authenticated  SELECT
 profiles  authenticated  SELECT
 recording_notes  authenticated  DELETE,INSERT,SELECT,UPDATE
 recordings  authenticated  DELETE,INSERT,SELECT,UPDATE
@@ -184,80 +174,11 @@ public.events  [Executives update events]  UPDATE  to authenticated
 public.events  [Members view accessible events]  SELECT  to authenticated
     using: (( SELECT private.is_executive() AS is_executive) OR (subgroup_id IS NULL) OR (EXISTS ( SELECT 1 FROM subgroup_memberships membership WHERE ((membership.subgroup_id = events.subgroup_id) AND (membership.member_id = ( SELECT auth.uid() AS uid)) AND (membership.status = 'active'::subgroup_membership_status)))))
     check: -
-public.finance_audit_log  [Active members only]  ALL  RESTRICTIVE  to authenticated
-    using: ( SELECT private.is_active_member() AS is_active_member)
-    check: ( SELECT private.is_active_member() AS is_active_member)
-public.finance_audit_log  [Executives view finance audit]  SELECT  to authenticated
-    using: ( SELECT private.is_executive() AS is_executive)
-    check: -
-public.finance_claim_documents  [Active members only]  ALL  RESTRICTIVE  to authenticated
-    using: ( SELECT private.is_active_member() AS is_active_member)
-    check: ( SELECT private.is_active_member() AS is_active_member)
-public.finance_claim_documents  [Executives view claim document links]  SELECT  to authenticated
-    using: ( SELECT private.is_executive() AS is_executive)
-    check: -
-public.finance_documents  [Active members only]  ALL  RESTRICTIVE  to authenticated
-    using: ( SELECT private.is_active_member() AS is_active_member)
-    check: ( SELECT private.is_active_member() AS is_active_member)
-public.finance_documents  [Members view permitted finance documents]  SELECT  to authenticated
-    using: (( SELECT private.is_executive() AS is_executive) OR (uploaded_by = ( SELECT auth.uid() AS uid)))
-    check: -
-public.finance_expense_documents  [Active members only]  ALL  RESTRICTIVE  to authenticated
-    using: ( SELECT private.is_active_member() AS is_active_member)
-    check: ( SELECT private.is_active_member() AS is_active_member)
-public.finance_expense_documents  [Members view permitted expense document links]  SELECT  to authenticated
-    using: (( SELECT private.is_executive() AS is_executive) OR (EXISTS ( SELECT 1 FROM finance_expenses expense WHERE ((expense.id = finance_expense_documents.expense_id) AND ((expense.created_by = ( SELECT auth.uid() AS uid)) OR (expense.paid_by_member_id = ( SELECT auth.uid() AS uid)))))))
-    check: -
-public.finance_expenses  [Active members only]  ALL  RESTRICTIVE  to authenticated
-    using: ( SELECT private.is_active_member() AS is_active_member)
-    check: ( SELECT private.is_active_member() AS is_active_member)
-public.finance_expenses  [Executives manage expenses]  ALL  to authenticated
-    using: ( SELECT private.is_executive() AS is_executive)
-    check: ( SELECT private.is_executive() AS is_executive)
-public.finance_expenses  [Members view permitted expenses]  SELECT  to authenticated
-    using: (( SELECT private.is_executive() AS is_executive) OR (created_by = ( SELECT auth.uid() AS uid)) OR (paid_by_member_id = ( SELECT auth.uid() AS uid)))
-    check: -
-public.finance_payments  [Active members only]  ALL  RESTRICTIVE  to authenticated
-    using: ( SELECT private.is_active_member() AS is_active_member)
-    check: ( SELECT private.is_active_member() AS is_active_member)
-public.finance_payments  [Executives manage payments]  ALL  to authenticated
-    using: ( SELECT private.is_executive() AS is_executive)
-    check: ( SELECT private.is_executive() AS is_executive)
-public.finance_payments  [Members view permitted payments]  SELECT  to authenticated
-    using: (( SELECT private.is_executive() AS is_executive) OR (EXISTS ( SELECT 1 FROM personal_reimbursements reimbursement WHERE ((reimbursement.id = finance_payments.reimbursement_id) AND (reimbursement.member_id = ( SELECT auth.uid() AS uid))))))
-    check: -
-public.finance_reimbursement_documents  [Active members only]  ALL  RESTRICTIVE  to authenticated
-    using: ( SELECT private.is_active_member() AS is_active_member)
-    check: ( SELECT private.is_active_member() AS is_active_member)
-public.finance_reimbursement_documents  [Members view own reimbursement document links]  SELECT  to authenticated
-    using: (( SELECT private.is_executive() AS is_executive) OR (EXISTS ( SELECT 1 FROM personal_reimbursements reimbursement WHERE ((reimbursement.id = finance_reimbursement_documents.reimbursement_id) AND (reimbursement.member_id = ( SELECT auth.uid() AS uid))))))
-    check: -
-public.funding_claim_expenses  [Active members only]  ALL  RESTRICTIVE  to authenticated
-    using: ( SELECT private.is_active_member() AS is_active_member)
-    check: ( SELECT private.is_active_member() AS is_active_member)
-public.funding_claim_expenses  [Executives manage claim expenses]  ALL  to authenticated
-    using: ( SELECT private.is_executive() AS is_executive)
-    check: ( SELECT private.is_executive() AS is_executive)
-public.funding_claims  [Active members only]  ALL  RESTRICTIVE  to authenticated
-    using: ( SELECT private.is_active_member() AS is_active_member)
-    check: ( SELECT private.is_active_member() AS is_active_member)
-public.funding_claims  [Executives manage funding claims]  ALL  to authenticated
-    using: ( SELECT private.is_executive() AS is_executive)
-    check: ( SELECT private.is_executive() AS is_executive)
 public.member_deactivations  [Active members only]  ALL  RESTRICTIVE  to authenticated
     using: ( SELECT private.is_active_member() AS is_active_member)
     check: ( SELECT private.is_active_member() AS is_active_member)
 public.member_deactivations  [Admins read deactivation records]  SELECT  to authenticated
     using: ( SELECT private.is_admin() AS is_admin)
-    check: -
-public.personal_reimbursements  [Active members only]  ALL  RESTRICTIVE  to authenticated
-    using: ( SELECT private.is_active_member() AS is_active_member)
-    check: ( SELECT private.is_active_member() AS is_active_member)
-public.personal_reimbursements  [Executives manage reimbursements]  ALL  to authenticated
-    using: ( SELECT private.is_executive() AS is_executive)
-    check: ( SELECT private.is_executive() AS is_executive)
-public.personal_reimbursements  [Members view own reimbursements]  SELECT  to authenticated
-    using: (( SELECT private.is_executive() AS is_executive) OR (member_id = ( SELECT auth.uid() AS uid)))
     check: -
 public.profiles  [Active members only]  ALL  RESTRICTIVE  to authenticated
     using: ((id = ( SELECT auth.uid() AS uid)) OR ( SELECT private.is_active_member() AS is_active_member))
@@ -400,21 +321,6 @@ public.subgroups  [Executives manage subgroups]  ALL  to authenticated
 public.subgroups  [Signed-in members discover subgroups]  SELECT  to authenticated
     using: true
     check: -
-public.transactions  [Active members only]  ALL  RESTRICTIVE  to authenticated
-    using: ( SELECT private.is_active_member() AS is_active_member)
-    check: ( SELECT private.is_active_member() AS is_active_member)
-public.transactions  [Executives delete finances]  DELETE  to authenticated
-    using: ( SELECT private.is_executive() AS is_executive)
-    check: -
-public.transactions  [Executives insert finances]  INSERT  to authenticated
-    using: -
-    check: ( SELECT private.is_executive() AS is_executive)
-public.transactions  [Executives update finances]  UPDATE  to authenticated
-    using: ( SELECT private.is_executive() AS is_executive)
-    check: ( SELECT private.is_executive() AS is_executive)
-public.transactions  [Executives view finances]  SELECT  to authenticated
-    using: ( SELECT private.is_executive() AS is_executive)
-    check: -
 storage.objects  [Active members only]  ALL  RESTRICTIVE  to authenticated
     using: ( SELECT private.is_active_member() AS is_active_member)
     check: ( SELECT private.is_active_member() AS is_active_member)
@@ -423,12 +329,6 @@ storage.objects  [Delete resource files: executives, or unfinished uploads]  DEL
     check: -
 storage.objects  [Executives delete archive files]  DELETE  to authenticated
     using: ((bucket_id = 'club-archive'::text) AND ( SELECT private.is_executive() AS is_executive))
-    check: -
-storage.objects  [Executives delete finance files]  DELETE  to authenticated
-    using: ((bucket_id = 'finance-private'::text) AND ( SELECT private.is_executive() AS is_executive) AND (NOT private.finance_path_registered(name)))
-    check: -
-storage.objects  [Executives read finance files]  SELECT  to authenticated
-    using: ((bucket_id = 'finance-private'::text) AND ( SELECT private.is_executive() AS is_executive))
     check: -
 storage.objects  [Executives update archive files]  UPDATE  to authenticated
     using: ((bucket_id = 'club-archive'::text) AND ( SELECT private.is_executive() AS is_executive))
@@ -442,9 +342,6 @@ storage.objects  [Managers upload resource files]  INSERT  to authenticated
 storage.objects  [Members delete own attendance excuse proof]  DELETE  to authenticated
     using: ((bucket_id = 'attendance-excuses'::text) AND (((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) OR ( SELECT private.is_executive() AS is_executive)))
     check: -
-storage.objects  [Members delete own unregistered finance files]  DELETE  to authenticated
-    using: ((bucket_id = 'finance-private'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND (NOT private.finance_path_registered(name)))
-    check: -
 storage.objects  [Members delete their recording files]  DELETE  to authenticated
     using: ((bucket_id = 'recordings'::text) AND ((EXISTS ( SELECT 1 FROM recordings recording WHERE ((recording.storage_path = objects.name) AND (recording.storage_bucket = objects.bucket_id) AND (( SELECT private.is_executive() AS is_executive) OR (recording.uploaded_by = ( SELECT auth.uid() AS uid)))))) OR (((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND (NOT (EXISTS ( SELECT 1 FROM recordings recording WHERE ((recording.storage_path = objects.name) AND (recording.storage_bucket = objects.bucket_id))))))))
     check: -
@@ -457,17 +354,11 @@ storage.objects  [Members read accessible recording notation]  SELECT  to authen
 storage.objects  [Members read accessible recordings]  SELECT  to authenticated
     using: ((bucket_id = 'recordings'::text) AND (EXISTS ( SELECT 1 FROM recordings recording WHERE ((recording.storage_path = objects.name) AND (recording.storage_bucket = objects.bucket_id)))))
     check: -
-storage.objects  [Members read own unregistered finance files]  SELECT  to authenticated
-    using: ((bucket_id = 'finance-private'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND (NOT private.finance_path_registered(name)))
-    check: -
 storage.objects  [Members read permitted archive files]  SELECT  to authenticated
     using: ((bucket_id = 'club-archive'::text) AND ((EXISTS ( SELECT 1 FROM archive_items item WHERE ((item.storage_path = objects.name) AND (( SELECT private.is_executive() AS is_executive) OR ((item.subgroup_id IS NULL) AND (item.visibility = 'members'::archive_visibility)) OR (EXISTS ( SELECT 1 FROM subgroup_memberships membership WHERE ((membership.subgroup_id = item.subgroup_id) AND (membership.member_id = ( SELECT auth.uid() AS uid)) AND (membership.status = 'active'::subgroup_membership_status) AND (item.visibility = 'members'::archive_visibility)))))))) OR (EXISTS ( SELECT 1 FROM resources resource WHERE ((resource.storage_bucket = objects.bucket_id) AND (resource.storage_path = objects.name) AND private.can_view_resource(resource.subgroup_id, resource.visibility, resource.status, resource.created_by))))))
     check: -
 storage.objects  [Members read permitted attendance excuse proof]  SELECT  to authenticated
     using: ((bucket_id = 'attendance-excuses'::text) AND (( SELECT private.is_executive() AS is_executive) OR (((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND CASE WHEN ((storage.foldername(name))[2] ~ '^[0-9]{1,18}$'::text) THEN (((storage.foldername(name))[2])::bigint = ANY (( SELECT private.my_attendance_session_ids() AS my_attendance_session_ids)::bigint[])) ELSE true END)))
-    check: -
-storage.objects  [Members read permitted finance files]  SELECT  to authenticated
-    using: ((bucket_id = 'finance-private'::text) AND (EXISTS ( SELECT 1 FROM finance_documents document WHERE ((document.storage_path = objects.name) AND ((document.uploaded_by = ( SELECT auth.uid() AS uid)) OR ( SELECT private.is_executive() AS is_executive))))))
     check: -
 storage.objects  [Members read resource files]  SELECT  to authenticated
     using: ((bucket_id = 'club-resources'::text) AND (EXISTS ( SELECT 1 FROM resources resource WHERE ((resource.storage_bucket = objects.bucket_id) AND (resource.storage_path = objects.name) AND private.can_view_resource(resource.subgroup_id, resource.visibility, resource.status, resource.created_by)))))
@@ -478,9 +369,6 @@ storage.objects  [Members replace own attendance excuse proof]  UPDATE  to authe
 storage.objects  [Members update their recording files]  UPDATE  to authenticated
     using: ((bucket_id = 'recordings'::text) AND (EXISTS ( SELECT 1 FROM recordings recording WHERE ((recording.storage_path = objects.name) AND (recording.storage_bucket = objects.bucket_id) AND (( SELECT private.is_executive() AS is_executive) OR (recording.uploaded_by = ( SELECT auth.uid() AS uid)))))))
     check: (bucket_id = 'recordings'::text)
-storage.objects  [Members upload finance files to own folder]  INSERT  to authenticated
-    using: -
-    check: ((bucket_id = 'finance-private'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))
 storage.objects  [Members upload own attendance excuse proof]  INSERT  to authenticated
     using: -
     check: ((bucket_id = 'attendance-excuses'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))
@@ -508,7 +396,6 @@ private.attendance_roster_version(p_session_id bigint)  invoker
 private.can_manage_resource(target_subgroup_id bigint, target_visibility archive_visibility)  definer
 private.can_manage_resource_import(target_subgroup_id bigint, target_created_by uuid)  definer
 private.can_view_resource(target_subgroup_id bigint, target_visibility archive_visibility, target_status resource_status, target_created_by uuid)  definer
-private.finance_path_registered(p_path text)  definer
 private.is_active_member()  definer
 private.is_admin()  definer
 private.is_executive()  definer
@@ -517,7 +404,6 @@ private.is_subgroup_manager(target_subgroup_id bigint)  definer
 private.my_active_subgroup_ids()  definer
 private.my_attendance_session_ids()  definer
 private.my_managed_subgroup_ids()  definer
-public.add_funding_claim_expense(p_claim_id bigint, p_expense_id bigint)  definer
 public.add_subgroup_member(p_subgroup_id bigint, p_member_id uuid)  definer
 public.admin_change_member_role(p_target_id uuid, p_new_role club_role)  definer
 public.admin_deactivate_member(p_target_id uuid, p_reason text)  definer
@@ -529,15 +415,15 @@ public.check_in_attendance(p_code text)  definer
 public.clear_attendance_status(p_session_id bigint, p_member_id uuid)  definer
 public.close_attendance_session(p_session_id bigint)  definer
 public.create_attendance_session(p_scope text, p_subgroup_id bigint, p_title text, p_starts_at timestamp with time zone)  definer
-public.create_funding_claim(p_title text, p_funder_name text, p_award_reference text, p_heellife_reference text, p_submission_deadline date, p_notes text, p_expense_ids bigint[])  definer
 public.create_subgroup(subgroup_name text, subgroup_description text, subgroup_mode subgroup_enrollment_mode)  definer
 public.delete_attendance_session(p_session_id bigint)  definer
+public.delete_own_account()  definer
 public.delete_resource_tree(p_resource_id bigint)  definer
+public.delete_subgroup(p_subgroup_id bigint)  definer
 public.get_attendance_overview(p_scope text, p_subgroup_id bigint, p_term_key text, p_since timestamp with time zone, p_list_limit integer)  invoker
 public.get_attendance_pulse(p_scope text, p_subgroup_id bigint, p_term_key text, p_since timestamp with time zone)  invoker
 public.get_attendance_roster(p_session_id bigint)  invoker
 public.get_attendance_workspace(p_scope text, p_subgroup_id bigint, p_since timestamp with time zone)  invoker
-public.get_finance_summary()  invoker
 public.get_portal_bootstrap()  invoker
 public.leave_subgroup(p_subgroup_id bigint)  definer
 public.list_content_audit(p_limit integer, p_before bigint, p_entity_type text)  invoker
@@ -546,40 +432,24 @@ public.list_resource_tree_files(p_resource_id bigint)  definer
 public.list_subgroup_roster(p_subgroup_id bigint)  invoker
 public.move_resource(p_resource_id bigint, p_new_parent_id bigint, p_subgroup_id bigint)  definer
 public.open_attendance_session(p_session_id bigint, p_duration_minutes integer)  definer
-public.pay_personal_reimbursement(p_reimbursement_id bigint, p_payment_date date, p_account_name text)  definer
-public.record_club_expense(p_description text, p_vendor text, p_amount numeric, p_purchase_date date, p_category text, p_account_name text, p_payment_card_last4 text, p_subgroup_id bigint, p_club_event_id bigint, p_event_related boolean, p_event_name text, p_event_starts_at timestamp with time zone, p_event_attendee_count integer, p_event_schedule text)  definer
-public.record_finance_income(p_description text, p_amount numeric, p_payment_date date, p_category text, p_counterparty text, p_account_name text)  definer
-public.record_funding_claim_payment(p_claim_id bigint, p_amount numeric, p_payment_date date, p_account_name text)  definer
-public.register_finance_document(p_storage_path text, p_document_type text, p_title text, p_mime_type text, p_file_size_bytes bigint, p_payment_card_last4 text, p_expense_id bigint, p_reimbursement_id bigint, p_claim_id bigint)  definer
-public.remove_finance_document(p_document_id bigint)  definer
-public.remove_funding_claim_expense(p_claim_id bigint, p_expense_id bigint)  definer
 public.remove_subgroup_member(p_subgroup_id bigint, p_member_id uuid)  definer
-public.request_reimbursement_changes(p_reimbursement_id bigint, p_note text)  definer
+public.rename_attendance_session(p_session_id bigint, p_title text)  definer
 public.request_subgroup_enrollment(target_subgroup_id bigint)  definer
 public.review_attendance_excuse(p_excuse_id bigint, p_decision text, p_note text)  definer
 public.review_pending_member(p_member_id uuid, p_approved boolean, p_reason text)  definer
-public.review_personal_reimbursement(p_reimbursement_id bigint, p_decision text, p_approved_amount numeric, p_review_note text)  definer
 public.review_subgroup_request(p_subgroup_id bigint, p_member_id uuid, p_decision text)  definer
 public.rotate_attendance_code(p_session_id bigint)  definer
 public.set_attendance_eligibility(p_term_key text, p_member_id uuid, p_status attendance_eligibility_status, p_reason text)  definer
 public.set_attendance_remediation(p_remediation_id bigint, p_status attendance_remediation_status, p_assignment text, p_due_at timestamp with time zone, p_note text)  definer
 public.set_attendance_status(p_session_id bigint, p_member_id uuid, p_status attendance_status, p_note text, p_minutes_late integer)  definer
 public.set_attendance_thresholds(p_warning integer, p_critical integer)  definer
-public.set_funding_claim_status(p_claim_id bigint, p_status text, p_approved_amount numeric, p_note text)  definer
 public.set_resource_archived(p_resource_id bigint, p_archived boolean)  definer
 public.set_resource_visibility(p_resource_id bigint, p_visibility archive_visibility)  definer
 public.set_subgroup_archived(p_subgroup_id bigint, p_archived boolean)  definer
 public.set_subgroup_enrollment_mode(p_subgroup_id bigint, p_mode subgroup_enrollment_mode)  definer
 public.set_subgroup_member_role(target_subgroup_id bigint, target_member_id uuid, next_role subgroup_membership_role)  definer
 public.submit_attendance_excuse(p_session_id bigint, p_reason text, p_proof_path text, p_reason_category text, p_notified_at timestamp with time zone)  definer
-public.submit_member_reimbursement(p_description text, p_vendor text, p_amount numeric, p_purchase_date date, p_category text, p_payment_card_last4 text, p_member_note text, p_subgroup_id bigint, p_club_event_id bigint, p_event_related boolean, p_event_name text, p_event_starts_at timestamp with time zone, p_event_attendee_count integer, p_event_schedule text)  definer
 public.update_attendance_session(p_session_id bigint, p_title text, p_starts_at timestamp with time zone)  definer
-public.update_finance_expense(p_expense_id bigint, p_description text, p_vendor text, p_category text, p_payment_card_last4 text, p_subgroup_id bigint, p_club_event_id bigint, p_event_related boolean, p_event_name text, p_event_starts_at timestamp with time zone, p_event_attendee_count integer, p_event_schedule text, p_amount numeric, p_purchase_date date)  definer
-public.update_member_reimbursement(p_reimbursement_id bigint, p_description text, p_vendor text, p_amount numeric, p_purchase_date date, p_category text, p_payment_card_last4 text, p_member_note text, p_subgroup_id bigint, p_club_event_id bigint, p_event_related boolean, p_event_name text, p_event_starts_at timestamp with time zone, p_event_attendee_count integer, p_event_schedule text)  definer
 public.update_subgroup(p_subgroup_id bigint, p_name text, p_description text)  definer
 public.void_attendance_session(p_session_id bigint, p_reason text)  definer
-public.void_finance_expense(p_expense_id bigint, p_reason text)  definer
-public.void_finance_payment(p_payment_id bigint, p_reason text)  definer
-public.void_funding_claim(p_claim_id bigint, p_reason text)  definer
 public.withdraw_attendance_excuse(p_excuse_id bigint)  definer
-public.withdraw_member_reimbursement(p_reimbursement_id bigint)  definer

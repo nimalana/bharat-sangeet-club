@@ -9,7 +9,7 @@ import { Button } from "../../../components/ui/button";
 import { SkeletonRows } from "../../../components/ui/skeleton";
 import { AnnouncementActions } from "../../announcements/components/announcement-actions";
 import { DEFAULT_GROUP_TAB, useGroupTabParam, type GroupTabId } from "../hooks/use-group-selection";
-import type { GroupTabRenderer } from "../model";
+import type { GroupDateActions, GroupTabRenderer } from "../model";
 import { GROUP_PANEL_ID, GroupTabs, tabButtonId, type GroupTabItem } from "./group-tabs";
 
 // The Dates tab and the people tabs (roster, requests: with the dialogs that change them) are their own bundles, fetched when their tab is
@@ -28,9 +28,11 @@ const TAB_LABELS: Record<GroupTabId, string> = { announcements: "Announcements",
  * not before. `groups` is every group (the announcement editor offers them as audiences); `announcements` are this group's own;
  * `requestCount` is how many requests wait (shown on the Requests tab); `renderTab` lets the shell fill a tab with another area's screen.
  */
-export function GroupDetail({ user, role, group, groups, announcements, myRole, isMember, requestCount = 0, renderTab, onBack, onOpenAttendance, onOpenRecordings, onOpenResources, onPostUpdate, onAnnouncementsChanged, onGroupChanged, onLeft }: {
+export function GroupDetail({ user, role, group, groups, announcements, myRole, isMember, requestCount = 0, renderTab, dateActions, onBack, onOpenAttendance, onOpenRecordings, onOpenResources, onPostUpdate, onAnnouncementsChanged, onGroupChanged, onLeft }: {
   user: User; role: ClubRole; group: Subgroup; groups: Subgroup[]; announcements: Announcement[]; myRole: GroupRole | null; isMember: boolean;
   requestCount?: number; renderTab?: GroupTabRenderer;
+  /** A club manager's Edit and Remove for the Dates tab (the calendar's own). */
+  dateActions?: GroupDateActions;
   onBack: () => void; onOpenAttendance: (groupId: number) => void; onOpenRecordings: (groupId: number) => void; onOpenResources: (groupId: number) => void;
   onPostUpdate: () => void; onAnnouncementsChanged: () => void | Promise<void>; onGroupChanged: () => void | Promise<void>; onLeft: () => void;
 }) {
@@ -48,7 +50,7 @@ export function GroupDetail({ user, role, group, groups, announcements, myRole, 
     <GroupTabs tabs={tabs} selected={tab} onSelect={(id) => setTab(id as GroupTabId)} />
     <div className="group-tab-panel" role="tabpanel" id={GROUP_PANEL_ID} aria-labelledby={tabButtonId(tab)} tabIndex={0}>
       {tab === "announcements" && <section className="group-feed"><div className="dashboard-section-title"><h2>Announcements</h2><span>{announcements.length}</span></div>{announcements.length ? announcements.map((item) => <article key={item.id}><b>{item.title}</b><p>{item.body}</p><small>{item.is_pinned ? "Pinned · " : ""}{formatDate(item.published_at)}</small>{canManageClub(role) && <AnnouncementActions user={user} groups={groups} announcement={item} onChanged={onAnnouncementsChanged} />}</article>) : <p className="workspace-empty">No announcements for this group yet.</p>}</section>}
-      {tab === "dates" && (renderTab?.("dates", group) ?? <GroupDates userId={user.id} group={group} />)}
+      {tab === "dates" && (renderTab?.("dates", group) ?? <GroupDates userId={user.id} group={group} manage={canManageClub(role) ? dateActions : undefined} />)}
       {tab === "resources" && (renderTab?.("resources", group) ?? <section><div className="dashboard-section-title"><h2>Resources</h2><span>Library</span></div><p className="workspace-empty">Documents, links, and photos live in the shared resource library.</p><Button variant="secondary" onClick={() => onOpenResources(group.id)}>Open resources</Button></section>)}
       {tab === "recordings" && (renderTab?.("recordings", group) ?? <section><div className="dashboard-section-title"><h2>Recordings</h2><span>Room</span></div><p className="workspace-empty">Capture rehearsals, lessons, and takes in the subgroup recording room.</p><Button variant="secondary" onClick={() => onOpenRecordings(group.id)}>Open recording room →</Button></section>)}
       {tab === "attendance" && (renderTab?.("attendance", group) ?? <section><div className="dashboard-section-title"><h2>Attendance</h2><span>Meetings</span></div><p className="workspace-empty">Meetings, check-in and absence forms for this group are on the Attendance page.</p><Button variant="secondary" onClick={() => onOpenAttendance(group.id)}>View attendance</Button></section>)}

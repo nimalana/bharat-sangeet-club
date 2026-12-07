@@ -186,6 +186,73 @@ describe("the group settings form", () => {
   });
 });
 
+describe("withdrawing a request to join", () => {
+  it("a pending request has Withdraw; confirming sends leave_subgroup for that group, says so and offers Request to join again", async () => {
+    openGroups({ groups: [group(2, "Approval Group")], memberships: [membership(2, "pending")] });
+    fake.rpc("leave_subgroup").reply(ok(membership(2, "inactive")));
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw your request to join Approval Group" }));
+    const dialog = await screen.findByRole("dialog", { name: "Withdraw your request to join Approval Group?" });
+    fake.from("subgroup_memberships", "select").reply(ok([membership(2, "inactive")]));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Withdraw request" }));
+    await waitFor(() => expect(fake.rpc("leave_subgroup").calls).toHaveLength(1));
+    expect(fake.rpc("leave_subgroup").calls[0].payload).toEqual({ p_subgroup_id: 2 });
+    expect(await screen.findByText(/Your request to join Approval Group was withdrawn/, { selector: ".toast" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(await screen.findByRole("button", { name: "Request to join" })).toBeEnabled();
+  });
+
+  it("Cancel sends nothing; a refusal says why and closes the question", async () => {
+    openGroups({ groups: [group(2, "Approval Group")], memberships: [membership(2, "waitlisted")] });
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw your request to join Approval Group" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(fake.rpc("leave_subgroup").calls).toHaveLength(0);
+    fake.rpc("leave_subgroup").reply(fail("You are not in this group"));
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw your request to join Approval Group" }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Withdraw request" }));
+    expect(await screen.findByText(/You are not in this group/, { selector: ".toast" })).toHaveClass("error");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+});
+
+describe("deleting a group", () => {
+  it("only an archived group offers Delete group; confirming sends delete_subgroup and goes back to the list", async () => {
+    openGroups({ role: "executive", groups: [group(7, "Hindustani Vocal", { archived_at: "2026-11-01T00:00:00Z" })], address: "groups&group=7&tab=roster" });
+    fake.rpc("list_subgroup_roster").reply(ok([]));
+    fireEvent.click(await screen.findByRole("button", { name: "Group settings" }));
+    const settings = await screen.findByRole("dialog", { name: "Group settings" });
+    fireEvent.click(within(settings).getByRole("button", { name: "Delete group" }));
+    const confirm = await screen.findByRole("dialog", { name: "Delete Hindustani Vocal for good?" });
+    fake.rpc("delete_subgroup").reply(ok(null));
+    fake.from("subgroups", "select").reply(ok([]));
+    fireEvent.click(within(confirm).getByRole("button", { name: "Delete group" }));
+    await waitFor(() => expect(fake.rpc("delete_subgroup").calls).toHaveLength(1));
+    expect(fake.rpc("delete_subgroup").calls[0].payload).toEqual({ p_subgroup_id: 7 });
+    expect(await screen.findByText(/Hindustani Vocal was deleted/, { selector: ".toast" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "All groups" })).toBeInTheDocument();
+  });
+
+  it("a live group has Archive group and no Delete group", async () => {
+    openGroups({ role: "executive", groups: [group(7, "Hindustani Vocal")], address: "groups&group=7&tab=roster" });
+    fake.rpc("list_subgroup_roster").reply(ok([]));
+    fireEvent.click(await screen.findByRole("button", { name: "Group settings" }));
+    const settings = await screen.findByRole("dialog", { name: "Group settings" });
+    expect(within(settings).getByRole("button", { name: "Archive group" })).toBeInTheDocument();
+    expect(within(settings).queryByRole("button", { name: "Delete group" })).not.toBeInTheDocument();
+  });
+
+  it("a refusal (the group has history) is said in the database's words and the group stays open", async () => {
+    openGroups({ role: "executive", groups: [group(7, "Hindustani Vocal", { archived_at: "2026-11-01T00:00:00Z" })], address: "groups&group=7&tab=roster" });
+    fake.rpc("list_subgroup_roster").reply(ok([]));
+    fireEvent.click(await screen.findByRole("button", { name: "Group settings" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Group settings" })).getByRole("button", { name: "Delete group" }));
+    fake.rpc("delete_subgroup").reply(fail("This group has attendance, recording or resource history, so it cannot be deleted. Keep it archived instead."));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Delete Hindustani Vocal for good?" })).getByRole("button", { name: "Delete group" }));
+    expect(await screen.findByText(/cannot be deleted\. Keep it archived instead/, { selector: ".toast" })).toHaveClass("error");
+    expect(screen.getByRole("heading", { level: 1, name: "Hindustani Vocal" })).toBeInTheDocument();
+  });
+});
+
 describe("with only the keyboard", () => {
   it("joins an open group (Tab to Join group, Enter), lands on the group's heading, goes back with Enter and finds the group under Your groups", async () => {
     openGroups({ groups: [group(1, "Open Group", { enrollment_mode: "open" })] });

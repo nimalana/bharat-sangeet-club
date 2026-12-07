@@ -5,7 +5,7 @@ import { openScreen } from "../support/screens.mjs";
 
 test.use({ role: "member" });
 
-for (const screen of ["home", "groups", "calendar", "members", "attendance", "recordings", "documents", "finances"]) smokeScreen("member", screen);
+for (const screen of ["home", "groups", "calendar", "members", "attendance", "recordings", "documents"]) smokeScreen("member", screen);
 navTest("member", NAV.member, ["admin"]);
 
 // Phase 3.2 (P3-06): the step after a first sign-in. The other tests start with the answer already given (support/test.mjs), so this one

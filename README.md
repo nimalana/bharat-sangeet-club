@@ -18,115 +18,86 @@ The shared primitives are the migration seam. New or substantially changed contr
 
 ## Living roadmap
 
-Last updated: **August 24, 2026**
+Last updated: **November 29, 2026**
 
 This README is the project's source of truth for product direction. Update the checkboxes and decision log whenever a roadmap item is shipped or the club changes direction.
 
 Legend: ✅ shipped · 🚧 in progress · 📌 planned · 💡 future idea
 
+The portal does not handle money. Finances, reimbursements and funding claims were removed on 29 Nov 2026 (see the decision log); the current focus is the club's everyday functionality and test coverage.
+
 ## Product model
 
 - **Public site:** Club information and selected concert recordings for anyone.
-- **Club workspace:** Announcements, dates, members, and resources shared across Bharat Sangeet.
-- **Subgroup workspaces:** A member can belong to several subgroups, each with its own roster, recordings, documents, and attendance.
-- **Permissions:** New accounts become members automatically. Executives manage club operations and all subgroups; administrators also manage identities and permissions.
+- **Club workspace:** Announcements, dates, members, recordings and resources shared across Bharat Sangeet.
+- **Subgroup workspaces:** A member can belong to several subgroups, each with its own roster, dates, recordings, resources and attendance.
+- **Permissions:** A new Google sign-in waits for approval by an executive before it becomes a member. Group managers run their own group; executives run club operations and every subgroup; administrators also manage identities and permissions.
 
 ## Current capabilities
 
-- [x] Google sign-in and automatic member profile creation
-- [x] Member names and contact-information directory
+- [x] Google sign-in, with new accounts held as pending until an executive approves them (Sign-up requests)
+- [x] Member directory with names and contact information; members edit their own profile
 - [x] Public club page with a curated concert archive
-- [x] Club-wide dashboard, calendar, useful links, documents, recordings, and photos
-- [x] Switchable subgroup workspaces with open, approval-based, or invitation-only enrollment
-- [x] Subgroup-specific documents and recordings
-- [x] Subgroup rosters and attendance sessions
-- [x] Executive finance ledger with income, expenses, categories, and running totals
-- [x] Member reimbursement requests with receipt uploads, review, approval, and payment tracking
-- [x] Senate/GPSG funding claim workspaces with requirement checklists and private supporting documents
-- [x] Administrator tools for member removal, role changes, announcements, and audit history
+- [x] Club-wide overview, calendar and announcements, with pinning and club or group visibility
+- [x] Subgroup workspaces with open, approval-based or invitation-only enrollment, join requests, waitlists and group managers
+- [x] Recordings: an in-browser studio, drafts and publishing, notation files and text notes, and the club concert archive
+- [x] Resources library with folders, links, file uploads and previews, executives-only files, archive and restore
+- [x] Self-service attendance: meetings with a rotating check-in code, marks and corrections, absence forms with proof, thresholds and per-member summaries
+- [x] Administrator tools for role changes, deactivation and reactivation, member removal, announcements and audit history
+- [x] Audit trails for administrator actions and for content changes
 - [x] Automatic production deployments from `main` and preview deployments from other Git branches
 
 ## Roadmap
 
-### 1. Finance workspace — next priority
+### 1. Functionality
 
-The finance ledger should be the source of truth. Balances must be calculated from transactions rather than entered manually.
+- [x] Let an executive open a time-limited attendance session with a short check-in code
+- [x] Prevent members outside a subgroup from checking into its session
+- [x] Close sessions explicitly, let executives mark excused absences and correct exceptional cases
+- [x] Flag members after a configurable number of absences
+- [x] Make the workspace selector the way to move between the whole club and a member's subgroups
+- [x] Add an enrollment-request queue for executives and subgroup managers, with join, pending, waitlisted and invitation-only states
+- [x] Add subgroup-level leadership permissions without granting full executive access
+- [x] Let administrators edit member details and assign subgroups in one workflow; filter the roster by subgroup
+- [x] Hold new sign-ups for executive approval
+- [ ] Notify relevant executives about attendance flags while keeping attendance private from other members
+- [ ] Close the open items of `docs/KNOWN_GAPS.md`
 
-- [x] Replace signed amounts with explicit cash direction and payment purposes for income, expenses, reimbursements, refunds, transfers, fees, and adjustments
-- [x] Add separate lifecycle statuses for expenses, payments, reimbursements, and funding claims
-- [x] Add payment accounts, transaction dates, categories, notes, counterparties, and related members
-- [x] Associate expenses with a subgroup, calendar event, or documented external event
-- [ ] Add receipt and invoice uploads with an in-page preview
-- [ ] Expand the searchable cash ledger with date, category, subgroup, event, account, and status filters
-- [ ] Add a transaction detail panel showing its receipt, approvals, and complete history
-- [x] Show available cash, recorded income, club spending, pending reimbursements, and expected external funding
-- [ ] Preserve approved transactions by voiding them with a reason instead of permanently deleting them
-- [ ] Add CSV export for treasurer and university reporting
+### 2. Test coverage
 
-### 2. Reimbursements and budgets
+- [x] Unit and component tests for every screen against a fake Supabase client (`npm test`)
+- [x] SQL suites, a permissions snapshot and two-session concurrency tests on a replay of every migration (`npm run test:db`)
+- [x] Contract check of every table, column, RPC and bucket the frontend uses, and drift check of the generated types
+- [x] API-level end-to-end suite and a real-browser suite against the test Supabase project
+- [ ] Measure line and branch coverage of `lib/` and `features/` and publish the numbers in CI
+- [ ] Add tests where that measurement shows untested paths, starting with the attendance and groups screens
+- [ ] Run the end-to-end and browser suites on a schedule against the test project
 
-- [x] Let members submit reimbursement requests with receipts and track their status
-- [ ] Let treasurers request corrections or missing documentation
-- [ ] Add review, approval, payment, and reconciliation steps
-- [ ] Support club-wide, semester, subgroup, event, and category budgets
-- [ ] Compare budgeted, committed, and actual spending
-- [ ] Warn executives at configurable budget thresholds without automatically blocking valid spending
-- [ ] Consider two-person approval for unusually large expenses
+### 3. UI, reliability and accessibility
 
-### 3. Self-service attendance
-
-- [ ] Let an executive open a time-limited attendance session for a subgroup
-- [ ] Generate a short code that members enter while the session is open
-- [ ] Prevent members outside the subgroup from checking into its session
-- [ ] Close sessions explicitly and calculate absences only after closure
-- [ ] Allow executives to mark excused absences and correct exceptional cases
-- [ ] Flag members after a configurable number of absences
-- [ ] Notify relevant executives while keeping attendance private from other members
-- [ ] Keep canceled rehearsals out of attendance calculations by not creating or by canceling their session
-
-### 4. Subgroup-centered organization
-
-- [ ] Make the workspace selector the consistent way to move between the whole club and a member's subgroups
-- [ ] Show each workspace's overview, dates, documents, recordings, announcements, roster, and attendance in one logical place
-- [ ] Distinguish club-wide resources from subgroup resources to remove redundant archive pages
-- [ ] Add an enrollment-request queue for executives and subgroup managers
-- [ ] Add clear join, pending, approved, waitlisted, and invitation-only states
-- [ ] Preserve access for members who belong to multiple subgroups
-- [ ] Add subgroup-level leadership permissions without granting full executive access
-
-### 4a. Member roster administration
-
-- [x] Let administrators edit member profile details and assign active subgroups in one workflow
-- [x] Show subgroup tags on the member roster and filter the roster by subgroup
-
-### 5. UI, reliability, and accessibility
-
+- [x] Loading, disabled, success and error states on every mutation; confirm destructive actions (`docs/UI_PATTERNS.md`)
 - [ ] Replace remaining native-looking controls with accessible components that match the Carolina/classical visual system
-- [ ] Add loading, disabled, success, error, and optimistic states to every mutation
-- [ ] Confirm destructive actions and explain what data will be retained
-- [ ] Improve mobile layouts, keyboard navigation, focus states, and screen-reader labels
+- [ ] Improve mobile layouts, keyboard navigation, focus states and screen-reader labels
 - [ ] Add friendly empty states and first-use guidance for new members and executives
-- [ ] Add automated tests for authentication, permissions, subgroup enrollment, uploads, and finance calculations
-- [ ] Add monitoring for failed uploads, database errors, and failed production deployments
+- [ ] Add monitoring for failed uploads, database errors and failed production deployments (`docs/ops-templates/`)
 
 ## Future ideas
 
-- [ ] Email or in-app notifications for announcements, approvals, attendance flags, and upcoming dates
+- [ ] Email or in-app notifications for announcements, approvals, attendance flags and upcoming dates
 - [ ] Calendar subscription or Google Calendar synchronization
 - [ ] Concert planning checklists and event-specific workspaces
 - [ ] Semester rollover and archived seasons
 - [ ] Member participation summaries that respect privacy
-- [ ] Optional receipt data extraction after the manual finance workflow is reliable
 
 ## Technical guardrails
 
 - Authorization must be enforced in the database, not only by hiding UI controls.
-- All database changes should be captured as versioned migrations in `supabase/migrations/`.
-- Financial balances must be derived from ledger entries.
-- Approved financial records and administrative actions need an audit trail.
+- All database changes should be captured as versioned migrations in `supabase/migrations/`. A migration that has been applied anywhere is never edited; a change is a new migration (`docs/RELEASE_ORDER.md` says when each one is applied).
+- Administrative actions and content changes need an audit trail.
 - Private subgroup content must require an active subgroup membership or an appropriate management role.
 - Public concert recordings must be explicitly marked public; internal files remain private by default.
 - Every asynchronous action needs visible feedback and a recoverable failure state.
+- Every change keeps the gates green: tests, types, lint ratchet, import boundaries, knip, the SQL suites and the contract check.
 
 ## Decision log
 
@@ -135,12 +106,10 @@ The finance ledger should be the source of truth. Balances must be calculated fr
 | 2026-08-12 | Organize the member experience around club-wide and subgroup workspaces rather than disconnected resource pages. |
 | 2026-08-12 | Allow members to belong to multiple subgroups and support open, approval-based, and invitation-only enrollment. |
 | 2026-08-12 | Model attendance as real sessions; a canceled rehearsal creates no absence-producing session. |
-| 2026-08-12 | Treat the finance ledger as the source of truth and preserve approved records through voiding and audit history. |
-| 2026-08-12 | Separate purchases, cash payments, personal reimbursements, and external funding claims so linked workflows never double-count spending. |
-| 2026-08-12 | Store sensitive finance files in a dedicated private area; statements must be PDFs and never appear in the general club archive. |
 | 2026-08-12 | Deploy `main` automatically to production and use other branches for Vercel previews. |
 | 2026-08-24 | Store external club links separately from uploaded files while presenting both together in the club-wide Resources page. |
 | 2026-08-24 | Let executives and administrators correct link titles, descriptions, and destinations after posting without changing authorship metadata. |
+| 2026-11-29 | Remove finances, reimbursements and funding claims from the portal. The screens, API module and tests are gone, and `20261129000000_remove_finance.sql` drops the finance tables, functions and storage policies (export the records first: `docs/RUNBOOK.md`, section 12). Focus on functionality and test coverage. |
 
 ## Updating this roadmap
 
@@ -167,7 +136,10 @@ npm run lint:boundaries # which folder may import which, and no import cycle (sc
 npm run knip            # no unused file, export, type or dependency (knip.jsonc says what is kept on purpose)
 npm run test:contract   # every table, column, RPC and bucket the frontend uses exists in the migrated database (docs/CONTRACT_CHECK.md)
 npm run test:types-drift # lib/database.types.ts still matches the migrated database
+npm run test:db         # replay every migration on a throwaway PostgreSQL 16 and run the SQL suites (supabase/tests/README.md)
 ```
+
+The suites that need real Supabase Auth and Storage run against the test project, never production: `node scripts/e2e/run.mjs` (`scripts/e2e/README.md`) and `npm run test:browser` (`tests/browser/README.md`). `docs/RUNBOOK.md`, section 7, lists every check and what it proves.
 
 The code is organised as `app/` (routing) over `features/<area>/` (screens, hooks) over `components/ui/` and `lib/` (including `lib/api/`, the only code that calls Supabase). Where things live, the import rules and how to add a screen: `docs/ARCHITECTURE.md`.
 

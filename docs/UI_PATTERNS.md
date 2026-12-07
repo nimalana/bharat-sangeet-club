@@ -85,7 +85,7 @@ A screen must:
 - put a visible Cancel / close control inside (Escape is not the only way out);
 - never use `<div className="modal-backdrop">` again.
 
-Moving a hand-rolled `.modal-backdrop` dialog onto `Dialog` (the finance `ModalShell` is the example: `<Dialog open onClose={onClose} className="modal finance-modal">`
+Moving a hand-rolled `.modal-backdrop` dialog onto `Dialog` (the removed finance `ModalShell` was the example: `<Dialog open onClose={onClose} className="modal finance-modal">`
 with a `Button className="modal-close" aria-label="Close"`): replace the `modal-backdrop` div and the `onMouseDown` close by `<Dialog>`, keep the
 `<form className="modal ...">` content and classes inside it (give the panel the class `modal` so its rules still apply, and drop the
 second `.modal` box if it would double the border), and name it with its `<h2>`.
@@ -105,7 +105,6 @@ uses `Dialog` directly and checks the checklist above):
 | admin | `admin-member-editor.tsx` (`Dialog`), `member-access.tsx` (`Dialog` deactivate; `ConfirmDialog` reactivate, delete account), `signup-requests-panel.tsx` (`FormDialog` decline) |
 | announcements | `announcement-actions.tsx` (`Dialog` editor; `ConfirmDialog` delete) |
 | recordings | `recording-detail.tsx`, `recording-studio.tsx`, `recording-manage.tsx` (`Dialog` edit recording and notation; `ConfirmDialog` archive, restore, delete recording, delete notation), `club-archive-manager.tsx` (`Dialog` edit, shared delete; `ConfirmDialog` delete) |
-| finance | `modal-shell.tsx` (`Dialog`; used by `purchase-dialogs`, `income-dialog`, `document-dialogs`, `claim-dialogs`), `change-dialogs.tsx` (`ConfirmDialog` pay, submit; `FormDialog`) |
 | resources | `resource-actions.tsx` (`Dialog` edit; `ConfirmDialog` visibility, archive, restore, delete) |
 | groups | `group-confirm-dialogs.tsx` (4 `ConfirmDialog`: decline, remove, leave, archive), `add-member-dialog.tsx`, `group-settings-dialog.tsx` (`Dialog`) |
 
@@ -154,8 +153,8 @@ In a test render the screen with `withConfirm(<Screen />)` (`tests/support/confi
 
 Rules for a screen:
 
-- Every action that deletes, removes, voids, archives, declines, deactivates, moves money or cannot be undone asks first, with the wording of what
-  happens ("It cannot be undone", "Its expenses are released"). An action that only changes a setting and can be changed back does not.
+- Every action that deletes, removes, voids, archives, declines, deactivates or cannot be undone asks first, with the wording of what
+  happens ("It cannot be undone"). An action that only changes a setting and can be changed back does not.
 - Name the action on the Confirm button; do not use "OK" or "Yes".
 - Never use `window.confirm`, `window.alert` or `window.prompt` (tests stub them to say yes).
 
@@ -179,7 +178,6 @@ and may move a plain yes/no onto `useConfirm()` where that is shorter, but does 
 | admin | deactivate a member (`Dialog` with a reason), reactivate, delete an account (`ConfirmDialog`), decline a sign-up (`FormDialog` with a reason) | `member-access.tsx`, `signup-requests-panel.tsx` |
 | announcements | delete an announcement | `announcement-actions.tsx` |
 | attendance | delete a meeting, clear a mark, withdraw an absence form (`ConfirmDialog`); void a meeting (`Dialog` with a reason); close or cancel a session, review an absence form, set eligibility (`FormDialog`, `ConfirmDialog` through `use-attendance-dialogs.ts`) | `attendance-corrections.tsx`, `action-dialogs.tsx` |
-| finance | pay a reimbursement, mark a claim submitted (`ConfirmDialog`: `use-one-click-changes.ts`); void a payment, expense or funding claim, withdraw or decline a reimbursement, remove a claim expense or a document, record a claim decision (`FormDialog`: `corrections.ts` with `danger` and a reason where the person must say why) | `change-dialogs.tsx`, `corrections.ts` |
 | groups | decline a request, remove a member, leave, archive or restore a group (`ConfirmDialog`) | `group-confirm-dialogs.tsx` |
 | recordings | archive, restore, delete a recording; delete a notation; delete a club-archive item (`ConfirmDialog`) | `recording-manage.tsx`, `club-archive-manager.tsx` |
 | resources | change visibility, archive, restore, delete or discard a file (`ConfirmDialog`) | `resource-actions.tsx` |
@@ -247,8 +245,7 @@ const save = useAsyncAction(notify, { exclusive: true });
 - A run that fails sends the friendly sentence to `notify(..., "error")`: that toast STAYS (section 1); a success sends `success` and fades.
 - A screen that tracks which row is busy (a key, `pendingKey`) keeps doing so and passes `pending={pendingKey === key}` to that row's button.
 
-Where this applies (plan P2-11 names these): attendance (create a session, mark, roster changes), groups (roster changes, requests), finance (the several
-actions), every dialog's submit button: each shows the pending state on the button that was pressed and blocks a second press.
+Where this applies (plan P2-11 names these): attendance (create a session, mark, roster changes), groups (roster changes, requests), every dialog's submit button: each shows the pending state on the button that was pressed and blocks a second press.
 
 ### 4.3 A form: keep what was typed
 
@@ -367,9 +364,9 @@ The screen owns the list (the file's header has the whole pattern: `patch(id, { 
 - The bar has its own border (its track alone, `--line` on `--ivory`, is 1.5:1); text colours on `--ivory` are 4.9:1 (state, percent), 8.1:1 (failed) and
   7.2:1 (uploaded). The width change does not animate for a person who asked for less motion.
 
-Where this applies, as the areas adopt it: recordings (a take, a notation file, an archive upload: the large files), resources (`resource-upload-panel`), finance
-documents, attendance excuse proofs. The six upload call sites are in `lib/api/<area>.ts`: `uploadRecordingTake`, `uploadNotationFile`, `uploadClubArchiveFile` (recordings),
-`uploadResourceFile` (resources), `uploadFinanceDocument` (finance), `uploadExcuseProof` (attendance). None was changed here. Each takes a progress
+Where this applies, as the areas adopt it: recordings (a take, a notation file, an archive upload: the large files), resources (`resource-upload-panel`),
+attendance excuse proofs. The five upload call sites are in `lib/api/<area>.ts`: `uploadRecordingTake`, `uploadNotationFile`, `uploadClubArchiveFile` (recordings),
+`uploadResourceFile` (resources), `uploadExcuseProof` (attendance). None was changed here. Each takes a progress
 callback from the screen that calls it, so an adopting area adds an optional `onProgress` parameter to its upload function and passes it through.
 
 ### Testing an upload (`tests/support/fake-xhr.ts`)
@@ -392,7 +389,7 @@ key is the bearer token, as in production).
 
 ## 6. Preview
 
-`components/ui/preview-dialog.tsx`: a stored file shown in the portal's `Dialog` instead of leaving the page (resources, recordings, finance documents,
+`components/ui/preview-dialog.tsx`: a stored file shown in the portal's `Dialog` instead of leaving the page (resources, recordings,
 attendance proofs).
 
 ```tsx
@@ -433,7 +430,7 @@ dependable link, and `Download {name}` works when the storage answers with a `Co
 ## 7. State in the address
 
 `lib/hooks/use-url-state.ts`: one shared way to keep a piece of screen state in the address bar, so a reload keeps it, a link opens it and Back
-and Forward move through it (plan 3.2, P2-10: the selected group, the open folder, the finance tab, the calendar month, filters).
+and Forward move through it (plan 3.2, P2-10: the selected group, the open folder, the calendar month, filters).
 
 ```tsx
 const TABS = ["overview", "meetings", "excuses"] as const;
@@ -646,14 +643,13 @@ What the address carries now (all with `useUrlState`; a bad value falls back to 
 | Attendance | `scope` (all, club, group-N), `term`, `session`; the tab is NOT in the address |
 | Recordings | `view`, `group`, `q`, `recording` |
 | Resources | `folder`, `q` |
-| Finance | `tab` (overview, expenses, reimbursements, claims; `requests` is read as reimbursements), `flow`, `request` / `expense` / `payment` (the open detail) |
 | Admin | `q`, `deactivated` |
 
 Notes for whoever changes a page next:
 - A group's Resources and Attendance tabs show those screens for the group; the shell supplies them (`renderGroupTab` in `features/shell/components/portal.tsx`). Recordings and Dates stay the group page's own panels: the recordings screen keeps its own group filter under `?group=`, the name the group page uses for the open group.
 - Choosing "My Groups" while a group is open takes the person back to the list: `navigate()` tells the screens that keep state in the address when the same page gets another address.
-- Uploads (`uploadWithProgress` + `UploadProgress`): resources and folders, recording takes, notation files, club archive, finance receipts and claim documents, attendance excuse proof. Order of operations and clean-up rules are as before.
+- Uploads (`uploadWithProgress` + `UploadProgress`): resources and folders, recording takes, notation files, club archive, attendance excuse proof. Order of operations and clean-up rules are as before.
 - Every destructive action asks first, through `ConfirmDialog` (the action runs inside it and keeps it open and busy) or `useConfirm`; actions that need a reason use `FormDialog`.
-- Previews (`PreviewDialog`): library files, notation files, archive items, receipts and claim documents. External links stay links.
+- Previews (`PreviewDialog`): library files, notation files, archive items. External links stay links.
 - Account menu in the top bar (My profile, Sign out); "Complete your profile" once after the first sign-in (see docs/KNOWN_GAPS.md entry 2).
 - Embedded screens inside a group tab each draw their own `<h1>`; a heading structure that fits the tab layout is a later cleanup.

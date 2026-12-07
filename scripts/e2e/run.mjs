@@ -2,7 +2,7 @@
 // Runs the API-level end-to-end suite against a Supabase TEST project.
 //
 //   SUPABASE_URL=https://<ref>.supabase.co SUPABASE_KEY=sb_publishable_... \
-//   NODE_USE_ENV_PROXY=1 node scripts/e2e/run.mjs [--only groups,finance] [--json out.json]
+//   NODE_USE_ENV_PROXY=1 node scripts/e2e/run.mjs [--only groups,attendance] [--json out.json]
 //
 // See scripts/e2e/README.md.
 import { existsSync, writeFileSync } from "node:fs";
@@ -24,7 +24,6 @@ const SECTIONS = [
   "./tests/30-recordings.mjs",
   "./tests/40-resources.mjs",
   "./tests/50-attendance.mjs",
-  "./tests/60-finance.mjs",
   "./tests/70-deactivation.mjs",
   "./tests/80-anon-public.mjs",
   "./tests/85-least-privilege.mjs",

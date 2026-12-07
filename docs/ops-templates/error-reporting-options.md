@@ -10,7 +10,7 @@ The site has no server of its own to receive anything. Any option that reports f
 
 ## What counts as personal information here
 
-A report can carry: the **message** and the file and line (harmless); the **address** of the page (the portal uses `?page=finances`: harmless; but a person's name or an id in an address would not be); the **IP address** and **browser** of the sender (sent with any request, and personal data under most privacy laws); anything the SDK collects on its own: **breadcrumbs** (the last clicks, console lines and requests, which here can carry table names, record ids and the text of a finance screen), the **user's identity** if the SDK is told who they are, a **recording of the screen** if "session replay" is on (the screens show receipts, amounts and names: never turn it on without masking everything). The club's members are students; the finance screens show money and files.
+A report can carry: the **message** and the file and line (harmless); the **address** of the page (the portal uses `?page=attendance`: harmless; but a person's name or an id in an address would not be); the **IP address** and **browser** of the sender (sent with any request, and personal data under most privacy laws); anything the SDK collects on its own: **breadcrumbs** (the last clicks, console lines and requests, which here can carry table names, record ids and the text of a screen), the **user's identity** if the SDK is told who they are, a **recording of the screen** if "session replay" is on (the screens show names, attendance and files: never turn it on without masking everything). The club's members are students; the screens show their names, attendance and files.
 
 ## The options
 

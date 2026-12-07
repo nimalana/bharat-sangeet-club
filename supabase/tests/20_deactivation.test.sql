@@ -21,16 +21,14 @@ begin
       or not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = 'block_deactivated_writer'));
   assert missing is null, 'tables missing the deactivation policy or trigger: ' || missing;
 
-  -- Setup: a group with the member as manager, an announcement, a reimbursement.
+  -- Setup: a group with the member as manager, an announcement, a recording the member uploaded.
   perform test.login(v_exec);
   select id into v_group from public.create_subgroup('Deactivation Ensemble', '', 'open');
   perform public.add_subgroup_member(v_group, v_member);
   perform public.set_subgroup_member_role(v_group, v_member, 'manager');
   insert into public.announcements (title, body, created_by) values ('Hello', 'Club-wide', v_exec);
   perform test.logout();
-  perform test.login(v_member);
-  perform public.submit_member_reimbursement('Strings', 'Shop', 20, current_date, 'Supplies', '1234');
-  perform test.logout();
+  insert into public.recordings (title, storage_path, uploaded_by) values ('Varnam take', v_member::text || '/varnam.webm', v_member);
 
   assert test.count_as(v_member, 'select count(*) from public.announcements') = 1, 'active member reads announcements';
   assert test.count_as(v_member, 'select count(*) from public.profiles') >= 4, 'active member reads the directory';
@@ -41,9 +39,9 @@ begin
   message := test.error_as(v_admin, format('select public.admin_deactivate_member(%L, '''')', v_admin));
   assert message like 'Administrators cannot deactivate themselves%';
 
-  -- Deleting a member with finance history gives a readable message.
+  -- Deleting a member with recording history gives a readable message.
   message := test.error_as(v_admin, format('select public.admin_delete_member(%L)', v_member));
-  assert message like 'This member has finance or recording history%', 'delete explains itself: ' || coalesce(message, 'no error');
+  assert message like 'This member has recording history%', 'delete explains itself: ' || coalesce(message, 'no error');
   assert (select count(*) from public.admin_audit_log where target_id = v_member and action = 'member_deleted') = 0, 'failed delete leaves no audit row';
 
   -- Deactivate.
@@ -53,7 +51,7 @@ begin
   assert (select m.status from public.subgroup_memberships m where m.member_id = v_member and m.subgroup_id = v_group) = 'inactive', 'memberships are marked inactive, not removed';
   assert (select m.membership_role from public.subgroup_memberships m where m.member_id = v_member and m.subgroup_id = v_group) = 'member', 'manager role is dropped';
   assert (select count(*) from public.admin_audit_log where target_id = v_member and action = 'member_deactivated' and details ->> 'reason' = 'Graduated') = 1, 'deactivation is audited';
-  assert (select count(*) from public.personal_reimbursements r where r.member_id = v_member) = 1, 'finance history is kept';
+  assert (select count(*) from public.recordings r where r.uploaded_by = v_member) = 1, 'recording history is kept';
   message := test.error_as(v_admin, format('select public.admin_deactivate_member(%L, '''')', v_member));
   assert message like 'This member is already deactivated%';
 
@@ -61,16 +59,13 @@ begin
   assert test.count_as(v_member, 'select count(*) from public.announcements') = 0, 'deactivated member reads no announcements';
   assert test.count_as(v_member, 'select count(*) from public.events') = 0;
   assert test.count_as(v_member, 'select count(*) from public.subgroups') = 0;
-  assert test.count_as(v_member, 'select count(*) from public.personal_reimbursements') = 0;
-  assert test.count_as(v_member, 'select count(*) from public.finance_expenses') = 0;
+  assert test.count_as(v_member, 'select count(*) from public.recordings') = 0;
   assert test.count_as(v_member, 'select count(*) from public.profiles') = 1, 'deactivated member reads only their own profile';
   assert test.count_as(v_member, 'select count(*) from storage.objects') = 0;
 
   -- Writes through definer functions are refused.
-  message := test.error_as(v_member, 'select public.submit_member_reimbursement(''More'', ''Shop'', 5, current_date, ''Supplies'', ''1234'')');
-  assert message like 'Your access to the portal has been deactivated%', 'reimbursement refused: ' || coalesce(message, 'no error');
   message := test.error_as(v_member, format('select public.request_subgroup_enrollment(%s)', v_group));
-  assert message is not null, 'enrollment refused';
+  assert message like 'Your access to the portal has been deactivated%', 'enrollment refused: ' || coalesce(message, 'no error');
   message := test.error_as(v_member, format('select public.leave_subgroup(%s)', v_group));
   assert message is not null, 'leave refused';
   message := test.error_as(v_member, format('select public.update_subgroup(%s, ''Hijacked'', '''')', v_group));
@@ -88,7 +83,7 @@ begin
   perform test.logout();
   message := test.error_as(v_exec, 'select public.create_subgroup(''Rogue'', '''', ''open'')');
   assert message is not null, 'deactivated executive cannot create groups';
-  assert test.count_as(v_exec, 'select count(*) from public.finance_payments') = 0;
+  assert test.count_as(v_exec, 'select count(*) from public.admin_audit_log') = 0, 'deactivated executive reads no audit history';
 
   -- Club-wide attendance rosters skip deactivated members.
   perform test.login(v_admin);

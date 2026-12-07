@@ -147,7 +147,7 @@ describe("the cards: what each recording says about itself", () => {
     fireEvent.click(screen.getByRole("tab", { name: "My drafts" }));
     fireEvent.click(await screen.findByRole("button", { name: /Half done/ }));
     expect(await screen.findByRole("heading", { name: "Finish this recording" })).toBeInTheDocument();
-    expect(screen.queryByText("Notation and notes")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Close recording" })).not.toBeInTheDocument();
   });
 });
 
@@ -187,7 +187,7 @@ describe("the studio: finishing a draft", () => {
   });
 
   it("publishing writes the same row (never a new one), keeps the take, and uploads nothing", async () => {
-    fake.from("recordings", "update").reply(ok(null));
+    fake.from("recordings", "update").reply(ok([{ id: 5 }]));
     const { notify } = await openDraft();
     const studio = inDialog("Finish this recording");
     fireEvent.change(studio.getByLabelText("Title"), { target: { value: "  Finished  " } });
@@ -206,7 +206,7 @@ describe("the studio: finishing a draft", () => {
   });
 
   it("Save draft keeps it a draft: no published date", async () => {
-    fake.from("recordings", "update").reply(ok(null));
+    fake.from("recordings", "update").reply(ok([{ id: 5 }]));
     const { notify } = await openDraft();
     fireEvent.click(inDialog("Finish this recording").getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(notify.find("Draft saved")).toBeTruthy());

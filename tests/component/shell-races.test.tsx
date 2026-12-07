@@ -196,6 +196,7 @@ describe("a list that failed to reload keeps what it shows (and says so)", () =>
     const update = { id: 1, title: "Bring your shruti box", body: "b", is_pinned: false, published_at: "2026-10-01T00:00:00Z", subgroup_id: 7 };
     fake.from("subgroups", "select").reply(ok([group]));
     fake.from("announcements", "select").replyOnce(ok([update])).reply(fail("boom"));
+    fake.from("announcements", "update").reply(ok([{ id: 1 }]));
     openPortal({ role: "executive", page: "groups", boot: { groups: [group] } });
     fireEvent.click(await screen.findByRole("button", { name: /Hindustani Vocal/ }));
     expect(await screen.findByText("Bring your shruti box")).toBeInTheDocument();

@@ -51,7 +51,6 @@ async function signIn(key) {
 const CALLS = [
   ["get_portal_bootstrap", (c) => c.rpc("get_portal_bootstrap")],
   ["get_attendance_workspace", (c) => c.rpc("get_attendance_workspace", { p_scope: "all", p_subgroup_id: null })],
-  ["get_finance_summary", (c) => c.rpc("get_finance_summary")],
   ["recordings list (page 1 of 24, count)", (c) => c.from("recordings").select("*", { count: "exact" }).eq("status", "published").order("created_at", { ascending: false }).order("id", { ascending: false }).range(0, 23)],
   ["resources list (top level, 100, count)", (c) => applyListPlan(c.from("resources").select(RESOURCE_FIELDS, { count: "exact" }), buildListPlan({ folderId: null, scope: "all", tab: "all", search: "", sort: "updated", archived: false, offset: 0, limit: 100 }))],
   ["members list (active, 2000)", (c) => c.from("profiles").select("id,full_name,email,role,phone,class_year,specialty,joined_at").eq("status", "active").order("full_name").limit(2000)],

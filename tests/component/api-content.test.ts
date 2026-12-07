@@ -54,6 +54,7 @@ describe("lib/api/announcements", () => {
   });
 
   it("setAnnouncementPinned and deleteAnnouncement: an update of is_pinned, a delete, both on the id", async () => {
+    fake.from("announcements").reply(ok([{ id: 4 }]));
     await setAnnouncementPinned(4, false);
     await deleteAnnouncement(4);
     const [pin] = fake.from("announcements", "update").calls;
@@ -62,6 +63,14 @@ describe("lib/api/announcements", () => {
     const [del] = fake.from("announcements", "delete").calls;
     expect(del.used("eq", "id", 4)).toBe(true);
     expect(fake.calls.map((call) => call.op)).toEqual(["update", "delete"]);
+    expect(pin.used("select", "id")).toBe(true);
+    expect(del.used("select", "id")).toBe(true);
+  });
+
+  it("a pin or a delete that changed no row (already deleted, or hidden by row-level security) is a failure, not a success", async () => {
+    fake.from("announcements").reply(ok([]));
+    expect((await thrownBy(() => setAnnouncementPinned(4, true))).message).toBe("This announcement could not be changed. It may have been deleted.");
+    expect((await thrownBy(() => deleteAnnouncement(4))).message).toBe("This announcement could not be deleted. It may already have been deleted, or you may not have permission.");
   });
 
   it("a database error is an ApiError with the database's message and code", async () => {

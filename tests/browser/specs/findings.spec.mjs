@@ -97,7 +97,7 @@ test.describe("member, first paint and requests", () => {
   });
 
   test("F5: the first open of Recordings sends its data request without waiting for a third of a second", async ({ page, guard }) => {
-    knownProblem("F5: the first open of Attendance, Recordings, Resources and Finances sends its first data request 335 to 365 ms after the click, although the screen's script has arrived after 60 to 90 ms and the main thread is idle");
+    knownProblem("F5: the first open of Attendance, Recordings and Resources sends its first data request 335 to 365 ms after the click, although the screen's script has arrived after 60 to 90 ms and the main thread is idle");
     await page.goto("/", { waitUntil: "commit" });
     await expect(page.getByRole("heading", { level: 1, name: /^Welcome back,/ })).toBeVisible();
     await page.waitForTimeout(800);

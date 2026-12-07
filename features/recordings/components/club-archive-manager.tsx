@@ -110,11 +110,11 @@ export function ClubArchiveManager({ items, groups, onAdd, onChanged }: {
       {editing && <>
         <h2 className="m-0 text-2xl">Edit club recording</h2>
         <form key={editing.id} className="mt-4 grid gap-3" onSubmit={save}>
-          <label className="grid gap-1 text-sm font-semibold" htmlFor="archive-edit-title">Title<Input id="archive-edit-title" name="title" defaultValue={editing.title} required maxLength={160} /></label>
-          <label className="grid gap-1 text-sm font-semibold" htmlFor="archive-edit-description">Description<Textarea id="archive-edit-description" name="description" defaultValue={editing.description} rows={3} /></label>
+          <label className="grid gap-1 text-sm font-semibold" htmlFor="archive-edit-title">Title<Input id="archive-edit-title" name="title" defaultValue={editing.title} required maxLength={200} /></label>
+          <label className="grid gap-1 text-sm font-semibold" htmlFor="archive-edit-description">Description<Textarea id="archive-edit-description" name="description" defaultValue={editing.description} rows={3} maxLength={2000} /></label>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm font-semibold" htmlFor="archive-edit-raga">Raga / raag<Input id="archive-edit-raga" name="raga" defaultValue={editing.raga || ""} /></label>
-            <label className="grid gap-1 text-sm font-semibold" htmlFor="archive-edit-tala">Tala / taal<Input id="archive-edit-tala" name="tala" defaultValue={editing.tala || ""} /></label>
+            <label className="grid gap-1 text-sm font-semibold" htmlFor="archive-edit-raga">Raga / raag<Input id="archive-edit-raga" name="raga" defaultValue={editing.raga || ""} maxLength={80} /></label>
+            <label className="grid gap-1 text-sm font-semibold" htmlFor="archive-edit-tala">Tala / taal<Input id="archive-edit-tala" name="tala" defaultValue={editing.tala || ""} maxLength={80} /></label>
             <label className="grid gap-1 text-sm font-semibold" htmlFor="archive-edit-date">Concert date<Input id="archive-edit-date" name="event_date" type="date" defaultValue={editing.event_date || ""} /></label>
             <label className="grid gap-1 text-sm font-semibold" htmlFor="archive-edit-access">Who can access this?<select id="archive-edit-access" name="access" defaultValue={archiveAccess(editing)}><option value="members">All club members</option><option value="executives">Executives only</option><option value="public">Everyone (public concert)</option></select></label>
           </div>

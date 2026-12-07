@@ -31,7 +31,7 @@ describe("announcements: pinning and deleting wait, say what happened, and tell 
     expect(screen.getByRole("button", { name: "Pin Rehearsal moved" })).toBeDisabled();
     expect(notify.toasts()).toEqual([]);
     expect(onChanged).not.toHaveBeenCalled();
-    await act(async () => { slow.resolve(ok(null)); });
+    await act(async () => { slow.resolve(ok([{ id: 4 }])); });
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
     expect(screen.getByRole("button", { name: "Pin Rehearsal moved" })).toBeEnabled();
     expect(notify.toasts()).toEqual([{ message: "Announcement pinned", tone: undefined }]);
@@ -40,7 +40,7 @@ describe("announcements: pinning and deleting wait, say what happened, and tell 
   });
 
   it("unpinning says so", async () => {
-    updates().reply(ok(null));
+    updates().reply(ok([{ id: 4 }]));
     const { notify, onChanged } = renderActions({ is_pinned: true });
     fireEvent.click(screen.getByRole("button", { name: "Unpin Rehearsal moved" }));
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
@@ -77,10 +77,20 @@ describe("announcements: pinning and deleting wait, say what happened, and tell 
     expect(within(dialog).getByRole("button", { name: "Working…" })).toBeDisabled();
     expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeDisabled();
     expect(deletes().calls[0].used("eq", "id", 4)).toBe(true);
-    await act(async () => { slow.resolve(ok(null)); });
+    await act(async () => { slow.resolve(ok([{ id: 4 }])); });
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(notify.toasts()).toEqual([{ message: "Announcement deleted", tone: undefined }]);
+  });
+
+  it("a delete that removed nothing (already gone, or kept by row-level security) is said as a failure, not as deleted", async () => {
+    deletes().reply(ok([]));
+    const { notify, onChanged } = renderActions();
+    fireEvent.click(screen.getByRole("button", { name: "Delete Rehearsal moved" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete announcement" }));
+    await waitFor(() => expect(notify.toasts()).toHaveLength(1));
+    expect(notify.toasts()[0]).toEqual({ message: "This announcement could not be deleted. It may already have been deleted, or you may not have permission.", tone: "error" });
+    expect(onChanged).not.toHaveBeenCalled();
   });
 
   it("a failed delete closes the dialog all the same, shows the failure and does not tell the parent", async () => {

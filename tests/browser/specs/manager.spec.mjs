@@ -12,7 +12,7 @@ test("manager sees the waiting request in their group and no club-wide managemen
   const t = fx().titles;
   await openScreen(page, "groups");
   await expectLandmarks(page, "groups", "member", fx());
-  await expectAbsences(page, "groups", "member", fx());
+  await expectAbsences(page, "groups", "member");
   await expect(page.getByRole("button", { name: new RegExp(t.groupA.replace(/[[\]]/g, "\\$&")) })).toContainText(/[12] requests? to review/);
   await page.getByRole("button", { name: new RegExp(t.groupA.replace(/[[\]]/g, "\\$&")) }).click();
   // Since Phase 3.2 a group's page is tabs: the waiting requests are on Requests (a tab only those who may review see) and Group settings
@@ -35,11 +35,8 @@ test("manager sees the waiting request in their group and no club-wide managemen
   await expect(page.getByRole("button", { name: /New group/ })).toHaveCount(0);
 });
 
-test("manager's finances and calendar stay the member's: no ledger, no date editing", async ({ page }) => {
-  await openScreen(page, "finances");
-  await expect(page.getByRole("heading", { level: 1, name: "My reimbursements" })).toBeVisible();
-  await expectAbsences(page, "finances", "member", fx());
+test("manager's calendar stays the member's: no date editing", async ({ page }) => {
   await openScreen(page, "calendar");
   await expectLandmarks(page, "calendar", "member", fx());
-  await expectAbsences(page, "calendar", "member", fx());
+  await expectAbsences(page, "calendar", "member");
 });

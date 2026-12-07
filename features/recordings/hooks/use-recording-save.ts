@@ -5,7 +5,7 @@
 import { useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
-  insertRecording, insertRecordingNote, removeAbandonedNotationFile, removeAbandonedTake, updateRecording, uploadNotationFile, uploadRecordingTake,
+  insertRecording, insertRecordingNote, recordingBucket, removeAbandonedNotationFile, removeAbandonedTake, updateRecording, uploadNotationFile, uploadRecordingTake,
   type RecordingPayload,
 } from "../../../lib/api/recordings";
 import { friendlyError } from "../../../lib/errors";
@@ -58,11 +58,14 @@ export function useRecordingSave({ user, draft, fields, file, mediaKind, recordi
         patch("take", { status: "done" });
         sending = null;
       }
-      const payload: RecordingPayload = { title: title.trim(), description: description.trim(), subgroup_id: groupId, storage_path: progress.storagePath, mime_type: file?.type || draft?.mime_type || (mediaKind === "video" ? "video/webm" : "audio/webm"), media_kind: mediaKind, status, audience: "subgroup", recording_kind: recordingKind, raga: raga.trim() || null, tala: tala.trim() || null, sruthi: sruthi.trim() || null, tempo: tempo.trim() || null, duration_seconds: recordingSeconds || draft?.duration_seconds || null, published_at: status === "published" ? new Date().toISOString() : null, updated_at: new Date().toISOString() };
+      const payload: RecordingPayload = { ...(progress.uploadedTake ? { storage_bucket: "recordings" as const } : {}), title: title.trim(), description: description.trim(), subgroup_id: groupId, storage_path: progress.storagePath, mime_type: file?.type || draft?.mime_type || (mediaKind === "video" ? "video/webm" : "audio/webm"), media_kind: mediaKind, status, audience: "subgroup", recording_kind: recordingKind, raga: raga.trim() || null, tala: tala.trim() || null, sruthi: sruthi.trim() || null, tempo: tempo.trim() || null, duration_seconds: recordingSeconds || draft?.duration_seconds || null, published_at: status === "published" ? new Date().toISOString() : null, updated_at: new Date().toISOString() };
       let recordingId: number;
       if (draft) { await updateRecording(draft.id, payload); recordingId = draft.id; }
       else recordingId = await insertRecording(payload, user.id);
       progress.recordSaved = true;
+      // A draft whose take was replaced: the old file is no longer any row's, so it is removed (the new one is already saved).
+      const replacedTake = draft && progress.uploadedTake && draft.storage_path !== progress.storagePath && recordingBucket(draft) === "recordings" ? draft.storage_path : null;
+      if (replacedTake && await removeAbandonedTake(replacedTake)) notify("The previous take could not be removed from storage. An administrator may need to clean up.", "error");
       if (recordingId && (notationText.trim() || notationFile)) {
         if (notationFile) {
           sending = "notation";

@@ -31,7 +31,7 @@ export async function updateEvent(eventId: number, fields: EventFields) {
   return await client().from("events").update(fields).eq("id", eventId).select("id");
 }
 
-/** Removes a date. */
+/** Removes a date. The answer lists the ids of the rows removed: none when it was already gone or a policy kept it. */
 export async function deleteEvent(eventId: number) {
-  return await client().from("events").delete().eq("id", eventId);
+  return await client().from("events").delete().eq("id", eventId).select("id");
 }

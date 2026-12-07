@@ -19,10 +19,12 @@ export const adminActionLabels: Record<string, string> = {
   member_reactivated: "Member reactivated",
   signup_approved: "Sign-up approved",
   signup_declined: "Sign-up declined",
+  account_deleted: "Deleted own account",
+  signup_withdrawn: "Sign-up withdrawn",
 };
 
-// Deactivate is the normal way to remove someone: it keeps their finance,
-// attendance and recording history. Delete is only offered for a deactivated
+// Deactivate is the normal way to remove someone: it keeps their attendance
+// and recording history. Delete is only offered for a deactivated
 // account and only succeeds when the account has no such history.
 export function MemberAccessActions({ member, isSelf, onChanged }: {
   member: AccessMember; isSelf: boolean; onChanged: () => void | Promise<void>;
@@ -55,7 +57,7 @@ export function MemberAccessActions({ member, isSelf, onChanged }: {
 
     <Dialog open={dialog === "deactivate"} onClose={() => setDialog(null)} dismissible={!busy} closeOnBackdrop={false} className="max-w-[480px]">
       <h2 className="m-0 text-2xl">Deactivate {label}?</h2>
-      <p className="mt-3 text-sm leading-relaxed text-[#4c5f6b]">They lose access to the portal right away and are removed from their groups. Their reimbursements, attendance and recordings are kept, and you can reactivate the account later.</p>
+      <p className="mt-3 text-sm leading-relaxed text-[#4c5f6b]">They lose access to the portal right away and are removed from their groups. Their attendance and recordings are kept, and you can reactivate the account later.</p>
       <label htmlFor="deactivate-reason" className="mt-4 block text-sm font-semibold">Reason (optional, visible to administrators)</label>
       <Textarea id="deactivate-reason" className="mt-1" rows={3} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Graduated, left the club…" />
       <div className="mt-6 flex flex-wrap justify-end gap-2">
@@ -69,7 +71,7 @@ export function MemberAccessActions({ member, isSelf, onChanged }: {
     </ConfirmDialog>
 
     <ConfirmDialog open={dialog === "delete"} title={`Permanently delete ${label}?`} confirmLabel="Delete account" danger busy={busy} onConfirm={() => run("delete")} onCancel={() => setDialog(null)}>
-      This removes the login, group memberships and attendance for good and cannot be undone. Accounts with finance or recording history cannot be deleted and stay deactivated instead.
+      This removes the login, group memberships and attendance for good and cannot be undone. Accounts with recording history cannot be deleted and stay deactivated instead.
     </ConfirmDialog>
   </>;
 }

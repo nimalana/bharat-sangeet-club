@@ -721,575 +721,6 @@ export type Database = {
           },
         ]
       }
-      finance_audit_log: {
-        Row: {
-          action: string
-          actor_id: string | null
-          after_data: Json | null
-          before_data: Json | null
-          created_at: string
-          entity_id: number
-          entity_type: string
-          id: number
-        }
-        Insert: {
-          action: string
-          actor_id?: string | null
-          after_data?: Json | null
-          before_data?: Json | null
-          created_at?: string
-          entity_id: number
-          entity_type: string
-          id?: never
-        }
-        Update: {
-          action?: string
-          actor_id?: string | null
-          after_data?: Json | null
-          before_data?: Json | null
-          created_at?: string
-          entity_id?: number
-          entity_type?: string
-          id?: never
-        }
-        Relationships: [
-          {
-            foreignKeyName: "finance_audit_log_actor_id_fkey"
-            columns: ["actor_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      finance_claim_documents: {
-        Row: {
-          claim_id: number
-          document_id: number
-        }
-        Insert: {
-          claim_id: number
-          document_id: number
-        }
-        Update: {
-          claim_id?: number
-          document_id?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "finance_claim_documents_claim_id_fkey"
-            columns: ["claim_id"]
-            isOneToOne: false
-            referencedRelation: "funding_claims"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "finance_claim_documents_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "finance_documents"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      finance_documents: {
-        Row: {
-          created_at: string
-          document_type: string
-          file_size_bytes: number
-          id: number
-          mime_type: string
-          payment_card_last4: string | null
-          statement_period_end: string | null
-          statement_period_start: string | null
-          storage_path: string
-          title: string
-          uploaded_by: string
-        }
-        Insert: {
-          created_at?: string
-          document_type: string
-          file_size_bytes: number
-          id?: never
-          mime_type: string
-          payment_card_last4?: string | null
-          statement_period_end?: string | null
-          statement_period_start?: string | null
-          storage_path: string
-          title: string
-          uploaded_by: string
-        }
-        Update: {
-          created_at?: string
-          document_type?: string
-          file_size_bytes?: number
-          id?: never
-          mime_type?: string
-          payment_card_last4?: string | null
-          statement_period_end?: string | null
-          statement_period_start?: string | null
-          storage_path?: string
-          title?: string
-          uploaded_by?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "finance_documents_uploaded_by_fkey"
-            columns: ["uploaded_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      finance_expense_documents: {
-        Row: {
-          document_id: number
-          expense_id: number
-        }
-        Insert: {
-          document_id: number
-          expense_id: number
-        }
-        Update: {
-          document_id?: number
-          expense_id?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "finance_expense_documents_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "finance_documents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "finance_expense_documents_expense_id_fkey"
-            columns: ["expense_id"]
-            isOneToOne: false
-            referencedRelation: "finance_expenses"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      finance_expenses: {
-        Row: {
-          amount: number
-          approved_at: string | null
-          approved_by: string | null
-          category: string
-          club_event_id: number | null
-          created_at: string
-          created_by: string | null
-          description: string
-          event_attendee_count: number | null
-          event_name: string
-          event_related: boolean
-          event_schedule: string
-          event_starts_at: string | null
-          id: number
-          notes: string
-          paid_by: string
-          paid_by_member_id: string | null
-          payment_card_last4: string | null
-          purchase_date: string
-          rejected_at: string | null
-          rejected_by: string | null
-          status: string
-          subgroup_id: number | null
-          updated_at: string
-          vendor: string
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        Insert: {
-          amount: number
-          approved_at?: string | null
-          approved_by?: string | null
-          category: string
-          club_event_id?: number | null
-          created_at?: string
-          created_by?: string | null
-          description: string
-          event_attendee_count?: number | null
-          event_name?: string
-          event_related?: boolean
-          event_schedule?: string
-          event_starts_at?: string | null
-          id?: never
-          notes?: string
-          paid_by: string
-          paid_by_member_id?: string | null
-          payment_card_last4?: string | null
-          purchase_date: string
-          rejected_at?: string | null
-          rejected_by?: string | null
-          status?: string
-          subgroup_id?: number | null
-          updated_at?: string
-          vendor?: string
-          void_reason?: string | null
-          voided_at?: string | null
-          voided_by?: string | null
-        }
-        Update: {
-          amount?: number
-          approved_at?: string | null
-          approved_by?: string | null
-          category?: string
-          club_event_id?: number | null
-          created_at?: string
-          created_by?: string | null
-          description?: string
-          event_attendee_count?: number | null
-          event_name?: string
-          event_related?: boolean
-          event_schedule?: string
-          event_starts_at?: string | null
-          id?: never
-          notes?: string
-          paid_by?: string
-          paid_by_member_id?: string | null
-          payment_card_last4?: string | null
-          purchase_date?: string
-          rejected_at?: string | null
-          rejected_by?: string | null
-          status?: string
-          subgroup_id?: number | null
-          updated_at?: string
-          vendor?: string
-          void_reason?: string | null
-          voided_at?: string | null
-          voided_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "finance_expenses_approved_by_fkey"
-            columns: ["approved_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "finance_expenses_club_event_id_fkey"
-            columns: ["club_event_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "finance_expenses_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "finance_expenses_paid_by_member_id_fkey"
-            columns: ["paid_by_member_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "finance_expenses_rejected_by_fkey"
-            columns: ["rejected_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "finance_expenses_subgroup_id_fkey"
-            columns: ["subgroup_id"]
-            isOneToOne: false
-            referencedRelation: "subgroups"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "finance_expenses_voided_by_fkey"
-            columns: ["voided_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      finance_payments: {
-        Row: {
-          account_name: string
-          amount: number
-          category: string
-          cleared_date: string | null
-          counterparty: string
-          created_at: string
-          created_by: string | null
-          description: string
-          direction: string
-          expense_id: number | null
-          funding_claim_id: number | null
-          id: number
-          legacy_transaction_id: number | null
-          payment_date: string
-          purpose: string
-          reimbursement_id: number | null
-          status: string
-          transfer_group_id: string | null
-          updated_at: string
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        Insert: {
-          account_name?: string
-          amount: number
-          category?: string
-          cleared_date?: string | null
-          counterparty?: string
-          created_at?: string
-          created_by?: string | null
-          description: string
-          direction: string
-          expense_id?: number | null
-          funding_claim_id?: number | null
-          id?: never
-          legacy_transaction_id?: number | null
-          payment_date?: string
-          purpose: string
-          reimbursement_id?: number | null
-          status?: string
-          transfer_group_id?: string | null
-          updated_at?: string
-          void_reason?: string | null
-          voided_at?: string | null
-          voided_by?: string | null
-        }
-        Update: {
-          account_name?: string
-          amount?: number
-          category?: string
-          cleared_date?: string | null
-          counterparty?: string
-          created_at?: string
-          created_by?: string | null
-          description?: string
-          direction?: string
-          expense_id?: number | null
-          funding_claim_id?: number | null
-          id?: never
-          legacy_transaction_id?: number | null
-          payment_date?: string
-          purpose?: string
-          reimbursement_id?: number | null
-          status?: string
-          transfer_group_id?: string | null
-          updated_at?: string
-          void_reason?: string | null
-          voided_at?: string | null
-          voided_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "finance_payments_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "finance_payments_expense_id_fkey"
-            columns: ["expense_id"]
-            isOneToOne: false
-            referencedRelation: "finance_expenses"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "finance_payments_funding_claim_id_fkey"
-            columns: ["funding_claim_id"]
-            isOneToOne: false
-            referencedRelation: "funding_claims"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "finance_payments_legacy_transaction_id_fkey"
-            columns: ["legacy_transaction_id"]
-            isOneToOne: true
-            referencedRelation: "transactions"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "finance_payments_reimbursement_id_fkey"
-            columns: ["reimbursement_id"]
-            isOneToOne: false
-            referencedRelation: "personal_reimbursements"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "finance_payments_voided_by_fkey"
-            columns: ["voided_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      finance_reimbursement_documents: {
-        Row: {
-          document_id: number
-          reimbursement_id: number
-        }
-        Insert: {
-          document_id: number
-          reimbursement_id: number
-        }
-        Update: {
-          document_id?: number
-          reimbursement_id?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "finance_reimbursement_documents_document_id_fkey"
-            columns: ["document_id"]
-            isOneToOne: false
-            referencedRelation: "finance_documents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "finance_reimbursement_documents_reimbursement_id_fkey"
-            columns: ["reimbursement_id"]
-            isOneToOne: false
-            referencedRelation: "personal_reimbursements"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      funding_claim_expenses: {
-        Row: {
-          claim_id: number
-          claimed_amount: number
-          created_at: string
-          expense_id: number
-        }
-        Insert: {
-          claim_id: number
-          claimed_amount: number
-          created_at?: string
-          expense_id: number
-        }
-        Update: {
-          claim_id?: number
-          claimed_amount?: number
-          created_at?: string
-          expense_id?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "funding_claim_expenses_claim_id_fkey"
-            columns: ["claim_id"]
-            isOneToOne: false
-            referencedRelation: "funding_claims"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "funding_claim_expenses_expense_id_fkey"
-            columns: ["expense_id"]
-            isOneToOne: false
-            referencedRelation: "finance_expenses"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      funding_claims: {
-        Row: {
-          approved_amount: number | null
-          award_reference: string
-          created_at: string
-          created_by: string | null
-          funder_name: string
-          heellife_reference: string
-          id: number
-          notes: string
-          received_amount: number
-          requested_amount: number
-          reviewed_at: string | null
-          status: string
-          submission_deadline: string | null
-          submitted_at: string | null
-          title: string
-          updated_at: string
-          updated_by: string | null
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        Insert: {
-          approved_amount?: number | null
-          award_reference?: string
-          created_at?: string
-          created_by?: string | null
-          funder_name?: string
-          heellife_reference?: string
-          id?: never
-          notes?: string
-          received_amount?: number
-          requested_amount: number
-          reviewed_at?: string | null
-          status?: string
-          submission_deadline?: string | null
-          submitted_at?: string | null
-          title: string
-          updated_at?: string
-          updated_by?: string | null
-          void_reason?: string | null
-          voided_at?: string | null
-          voided_by?: string | null
-        }
-        Update: {
-          approved_amount?: number | null
-          award_reference?: string
-          created_at?: string
-          created_by?: string | null
-          funder_name?: string
-          heellife_reference?: string
-          id?: never
-          notes?: string
-          received_amount?: number
-          requested_amount?: number
-          reviewed_at?: string | null
-          status?: string
-          submission_deadline?: string | null
-          submitted_at?: string | null
-          title?: string
-          updated_at?: string
-          updated_by?: string | null
-          void_reason?: string | null
-          voided_at?: string | null
-          voided_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "funding_claims_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "funding_claims_updated_by_fkey"
-            columns: ["updated_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "funding_claims_voided_by_fkey"
-            columns: ["voided_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       member_deactivations: {
         Row: {
           deactivated_at: string
@@ -1321,92 +752,6 @@ export type Database = {
             foreignKeyName: "member_deactivations_member_id_fkey"
             columns: ["member_id"]
             isOneToOne: true
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      personal_reimbursements: {
-        Row: {
-          approved_amount: number | null
-          created_at: string
-          expense_id: number
-          id: number
-          member_id: string
-          member_note: string
-          paid_at: string | null
-          requested_amount: number
-          review_note: string
-          reviewed_at: string | null
-          reviewed_by: string | null
-          status: string
-          updated_at: string
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        Insert: {
-          approved_amount?: number | null
-          created_at?: string
-          expense_id: number
-          id?: never
-          member_id: string
-          member_note?: string
-          paid_at?: string | null
-          requested_amount: number
-          review_note?: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-          updated_at?: string
-          void_reason?: string | null
-          voided_at?: string | null
-          voided_by?: string | null
-        }
-        Update: {
-          approved_amount?: number | null
-          created_at?: string
-          expense_id?: number
-          id?: never
-          member_id?: string
-          member_note?: string
-          paid_at?: string | null
-          requested_amount?: number
-          review_note?: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-          updated_at?: string
-          void_reason?: string | null
-          voided_at?: string | null
-          voided_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "personal_reimbursements_expense_id_fkey"
-            columns: ["expense_id"]
-            isOneToOne: true
-            referencedRelation: "finance_expenses"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "personal_reimbursements_member_id_fkey"
-            columns: ["member_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "personal_reimbursements_reviewed_by_fkey"
-            columns: ["reviewed_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "personal_reimbursements_voided_by_fkey"
-            columns: ["voided_by"]
-            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -2045,83 +1390,11 @@ export type Database = {
           },
         ]
       }
-      transactions: {
-        Row: {
-          amount: number
-          category: string
-          created_at: string
-          created_by: string | null
-          description: string
-          id: number
-          receipt_path: string | null
-          transaction_date: string
-        }
-        Insert: {
-          amount: number
-          category: string
-          created_at?: string
-          created_by?: string | null
-          description: string
-          id?: never
-          receipt_path?: string | null
-          transaction_date?: string
-        }
-        Update: {
-          amount?: number
-          category?: string
-          created_at?: string
-          created_by?: string | null
-          description?: string
-          id?: never
-          receipt_path?: string | null
-          transaction_date?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "transactions_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      add_funding_claim_expense: {
-        Args: { p_claim_id: number; p_expense_id: number }
-        Returns: {
-          approved_amount: number | null
-          award_reference: string
-          created_at: string
-          created_by: string | null
-          funder_name: string
-          heellife_reference: string
-          id: number
-          notes: string
-          received_amount: number
-          requested_amount: number
-          reviewed_at: string | null
-          status: string
-          submission_deadline: string | null
-          submitted_at: string | null
-          title: string
-          updated_at: string
-          updated_by: string | null
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "funding_claims"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
       add_subgroup_member: {
         Args: { p_member_id: string; p_subgroup_id: number }
         Returns: {
@@ -2350,45 +1623,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      create_funding_claim: {
-        Args: {
-          p_award_reference: string
-          p_expense_ids: number[]
-          p_funder_name: string
-          p_heellife_reference: string
-          p_notes: string
-          p_submission_deadline: string
-          p_title: string
-        }
-        Returns: {
-          approved_amount: number | null
-          award_reference: string
-          created_at: string
-          created_by: string | null
-          funder_name: string
-          heellife_reference: string
-          id: number
-          notes: string
-          received_amount: number
-          requested_amount: number
-          reviewed_at: string | null
-          status: string
-          submission_deadline: string | null
-          submitted_at: string | null
-          title: string
-          updated_at: string
-          updated_by: string | null
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "funding_claims"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
       create_subgroup: {
         Args: {
           subgroup_description?: string
@@ -2416,7 +1650,12 @@ export type Database = {
         Args: { p_session_id: number }
         Returns: undefined
       }
+      delete_own_account: { Args: never; Returns: undefined }
       delete_resource_tree: { Args: { p_resource_id: number }; Returns: number }
+      delete_subgroup: {
+        Args: { p_subgroup_id: number }
+        Returns: undefined
+      }
       get_attendance_overview: {
         Args: {
           p_list_limit?: number
@@ -2441,7 +1680,6 @@ export type Database = {
         Args: { p_scope?: string; p_since?: string; p_subgroup_id?: number }
         Returns: Json
       }
-      get_finance_summary: { Args: never; Returns: Json }
       get_portal_bootstrap: { Args: never; Returns: Json }
       leave_subgroup: {
         Args: { p_subgroup_id: number }
@@ -2529,102 +1767,6 @@ export type Database = {
           session_id: number
         }[]
       }
-      pay_personal_reimbursement: {
-        Args: {
-          p_account_name?: string
-          p_payment_date: string
-          p_reimbursement_id: number
-        }
-        Returns: number
-      }
-      record_club_expense: {
-        Args: {
-          p_account_name?: string
-          p_amount: number
-          p_category: string
-          p_club_event_id?: number
-          p_description: string
-          p_event_attendee_count?: number
-          p_event_name?: string
-          p_event_related?: boolean
-          p_event_schedule?: string
-          p_event_starts_at?: string
-          p_payment_card_last4?: string
-          p_purchase_date: string
-          p_subgroup_id?: number
-          p_vendor: string
-        }
-        Returns: number
-      }
-      record_finance_income: {
-        Args: {
-          p_account_name?: string
-          p_amount: number
-          p_category: string
-          p_counterparty?: string
-          p_description: string
-          p_payment_date: string
-        }
-        Returns: number
-      }
-      record_funding_claim_payment: {
-        Args: {
-          p_account_name?: string
-          p_amount: number
-          p_claim_id: number
-          p_payment_date: string
-        }
-        Returns: number
-      }
-      register_finance_document: {
-        Args: {
-          p_claim_id?: number
-          p_document_type: string
-          p_expense_id?: number
-          p_file_size_bytes: number
-          p_mime_type: string
-          p_payment_card_last4?: string
-          p_reimbursement_id?: number
-          p_storage_path: string
-          p_title: string
-        }
-        Returns: number
-      }
-      remove_finance_document: {
-        Args: { p_document_id: number }
-        Returns: string
-      }
-      remove_funding_claim_expense: {
-        Args: { p_claim_id: number; p_expense_id: number }
-        Returns: {
-          approved_amount: number | null
-          award_reference: string
-          created_at: string
-          created_by: string | null
-          funder_name: string
-          heellife_reference: string
-          id: number
-          notes: string
-          received_amount: number
-          requested_amount: number
-          reviewed_at: string | null
-          status: string
-          submission_deadline: string | null
-          submitted_at: string | null
-          title: string
-          updated_at: string
-          updated_by: string | null
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "funding_claims"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
       remove_subgroup_member: {
         Args: { p_member_id: string; p_subgroup_id: number }
         Returns: {
@@ -2645,29 +1787,31 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      request_reimbursement_changes: {
-        Args: { p_note: string; p_reimbursement_id: number }
+      rename_attendance_session: {
+        Args: { p_session_id: number; p_title: string }
         Returns: {
-          approved_amount: number | null
+          cancel_reason: string | null
+          canceled_at: string | null
+          closed_at: string | null
+          closes_at: string | null
+          code_expires_at: string | null
+          code_hash: string | null
+          counts_toward_metrics: boolean
           created_at: string
-          expense_id: number
+          created_by: string | null
           id: number
-          member_id: string
-          member_note: string
-          paid_at: string | null
-          requested_amount: number
-          review_note: string
-          reviewed_at: string | null
-          reviewed_by: string | null
-          status: string
-          updated_at: string
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
+          opened_at: string | null
+          roster_count: number
+          scope: Database["public"]["Enums"]["attendance_scope"]
+          session_date: string
+          starts_at: string
+          status: Database["public"]["Enums"]["attendance_session_status"]
+          subgroup_id: number | null
+          title: string
         }
         SetofOptions: {
           from: "*"
-          to: "personal_reimbursements"
+          to: "attendance_sessions"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -2731,38 +1875,6 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "profiles"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      review_personal_reimbursement: {
-        Args: {
-          p_approved_amount?: number
-          p_decision: string
-          p_reimbursement_id: number
-          p_review_note?: string
-        }
-        Returns: {
-          approved_amount: number | null
-          created_at: string
-          expense_id: number
-          id: number
-          member_id: string
-          member_note: string
-          paid_at: string | null
-          requested_amount: number
-          review_note: string
-          reviewed_at: string | null
-          reviewed_by: string | null
-          status: string
-          updated_at: string
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "personal_reimbursements"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -2914,42 +2026,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      set_funding_claim_status: {
-        Args: {
-          p_approved_amount?: number
-          p_claim_id: number
-          p_note?: string
-          p_status: string
-        }
-        Returns: {
-          approved_amount: number | null
-          award_reference: string
-          created_at: string
-          created_by: string | null
-          funder_name: string
-          heellife_reference: string
-          id: number
-          notes: string
-          received_amount: number
-          requested_amount: number
-          reviewed_at: string | null
-          status: string
-          submission_deadline: string | null
-          submitted_at: string | null
-          title: string
-          updated_at: string
-          updated_by: string | null
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "funding_claims"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
       set_resource_archived: {
         Args: { p_archived: boolean; p_resource_id: number }
         Returns: number
@@ -3055,28 +2131,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      submit_member_reimbursement: {
-        Args: {
-          p_amount: number
-          p_category: string
-          p_club_event_id?: number
-          p_description: string
-          p_event_attendee_count?: number
-          p_event_name?: string
-          p_event_related?: boolean
-          p_event_schedule?: string
-          p_event_starts_at?: string
-          p_member_note?: string
-          p_payment_card_last4: string
-          p_purchase_date: string
-          p_subgroup_id?: number
-          p_vendor: string
-        }
-        Returns: {
-          expense_id: number
-          reimbursement_id: number
-        }[]
-      }
       update_attendance_session: {
         Args: { p_session_id: number; p_starts_at: string; p_title: string }
         Returns: {
@@ -3102,103 +2156,6 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "attendance_sessions"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      update_finance_expense: {
-        Args: {
-          p_amount?: number
-          p_category: string
-          p_club_event_id?: number
-          p_description: string
-          p_event_attendee_count?: number
-          p_event_name?: string
-          p_event_related?: boolean
-          p_event_schedule?: string
-          p_event_starts_at?: string
-          p_expense_id: number
-          p_payment_card_last4?: string
-          p_purchase_date?: string
-          p_subgroup_id?: number
-          p_vendor: string
-        }
-        Returns: {
-          amount: number
-          approved_at: string | null
-          approved_by: string | null
-          category: string
-          club_event_id: number | null
-          created_at: string
-          created_by: string | null
-          description: string
-          event_attendee_count: number | null
-          event_name: string
-          event_related: boolean
-          event_schedule: string
-          event_starts_at: string | null
-          id: number
-          notes: string
-          paid_by: string
-          paid_by_member_id: string | null
-          payment_card_last4: string | null
-          purchase_date: string
-          rejected_at: string | null
-          rejected_by: string | null
-          status: string
-          subgroup_id: number | null
-          updated_at: string
-          vendor: string
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "finance_expenses"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      update_member_reimbursement: {
-        Args: {
-          p_amount: number
-          p_category: string
-          p_club_event_id?: number
-          p_description: string
-          p_event_attendee_count?: number
-          p_event_name?: string
-          p_event_related?: boolean
-          p_event_schedule?: string
-          p_event_starts_at?: string
-          p_member_note?: string
-          p_payment_card_last4: string
-          p_purchase_date: string
-          p_reimbursement_id: number
-          p_subgroup_id?: number
-          p_vendor: string
-        }
-        Returns: {
-          approved_amount: number | null
-          created_at: string
-          expense_id: number
-          id: number
-          member_id: string
-          member_note: string
-          paid_at: string | null
-          requested_amount: number
-          review_note: string
-          reviewed_at: string | null
-          reviewed_by: string | null
-          status: string
-          updated_at: string
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "personal_reimbursements"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -3251,109 +2208,6 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      void_finance_expense: {
-        Args: { p_expense_id: number; p_reason: string }
-        Returns: {
-          amount: number
-          approved_at: string | null
-          approved_by: string | null
-          category: string
-          club_event_id: number | null
-          created_at: string
-          created_by: string | null
-          description: string
-          event_attendee_count: number | null
-          event_name: string
-          event_related: boolean
-          event_schedule: string
-          event_starts_at: string | null
-          id: number
-          notes: string
-          paid_by: string
-          paid_by_member_id: string | null
-          payment_card_last4: string | null
-          purchase_date: string
-          rejected_at: string | null
-          rejected_by: string | null
-          status: string
-          subgroup_id: number | null
-          updated_at: string
-          vendor: string
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "finance_expenses"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      void_finance_payment: {
-        Args: { p_payment_id: number; p_reason: string }
-        Returns: {
-          account_name: string
-          amount: number
-          category: string
-          cleared_date: string | null
-          counterparty: string
-          created_at: string
-          created_by: string | null
-          description: string
-          direction: string
-          expense_id: number | null
-          funding_claim_id: number | null
-          id: number
-          legacy_transaction_id: number | null
-          payment_date: string
-          purpose: string
-          reimbursement_id: number | null
-          status: string
-          transfer_group_id: string | null
-          updated_at: string
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "finance_payments"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      void_funding_claim: {
-        Args: { p_claim_id: number; p_reason: string }
-        Returns: {
-          approved_amount: number | null
-          award_reference: string
-          created_at: string
-          created_by: string | null
-          funder_name: string
-          heellife_reference: string
-          id: number
-          notes: string
-          received_amount: number
-          requested_amount: number
-          reviewed_at: string | null
-          status: string
-          submission_deadline: string | null
-          submitted_at: string | null
-          title: string
-          updated_at: string
-          updated_by: string | null
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "funding_claims"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
       withdraw_attendance_excuse: {
         Args: { p_excuse_id: number }
         Returns: {
@@ -3373,33 +2227,6 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "attendance_excuses"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      withdraw_member_reimbursement: {
-        Args: { p_reimbursement_id: number }
-        Returns: {
-          approved_amount: number | null
-          created_at: string
-          expense_id: number
-          id: number
-          member_id: string
-          member_note: string
-          paid_at: string | null
-          requested_amount: number
-          review_note: string
-          reviewed_at: string | null
-          reviewed_by: string | null
-          status: string
-          updated_at: string
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        SetofOptions: {
-          from: "*"
-          to: "personal_reimbursements"
           isOneToOne: true
           isSetofReturn: false
         }
