@@ -8,8 +8,7 @@
 //    nothing about whether it is a failure (81 of the 157 messages the migrations raise would read as a success), so a call
 //    that forgets "error" shows a failure with the tick of a success.
 //    -> every screen's tests script a failing answer whose sentence has no failure word in it ("Everything has been
-//       saved") and require the toast to be an error: finance.test.tsx ("a failure that shows the database's own sentence
-//       is announced as an error"), attendance.test.tsx ("tone of every failure on the screen"), shell-feedback.test.tsx
+//       saved") and require the toast to be an error: attendance.test.tsx ("tone of every failure on the screen"), shell-feedback.test.tsx
 //       (the contact information, the recording upload), people-recordings.test.tsx, resources-library.test.tsx, and this
 //       file for everything else: the Admin page, groups, the calendar, member access, announcements, and the
 //       edit / archive / delete controls of recordings, notation and library items.
@@ -18,7 +17,7 @@
 //       committed) and the whole component suite was run: every one of them makes a test here or in the files above fail.
 //  "the scan sees the calls it is meant to check" -- a check of the scan itself; with no scan there is nothing to check.
 //  "a message held in a variable states its tone" -- the same rule for a message built elsewhere (a stored-file problem, a
-//    partly saved upload); those are the "the file could not be deleted" and "saved, but the receipt failed" tests of the
+//    partly saved upload); those are the "the file could not be deleted" tests of the
 //    files above, which all require "error".
 //  "a tone is only ever one of the two the toast knows" -- `ToastTone` in lib/toast.ts is a union of the two, so tsc refuses
 //    anything else; no test is needed.

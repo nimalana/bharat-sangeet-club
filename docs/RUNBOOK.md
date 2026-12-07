@@ -19,6 +19,7 @@ Last written 28 Nov 2026 against the branch `phase-4-platform`. SQL given here w
 9. [Finding and removing a stuck user](#9-finding-and-removing-a-stuck-user)
 10. [The project is paused](#10-the-project-is-paused)
 11. [Something is wrong in production](#11-something-is-wrong-in-production)
+12. [Removing the finance tables](#12-removing-the-finance-tables)
 
 ## 1. What runs where
 
@@ -54,12 +55,11 @@ Before anything:
 | Migration | An object that exists only after it | Check |
 |---|---|---|
 | `20261128010000_membership_gate_schema.sql` | function `list_pending_members` | `select to_regprocedure('public.list_pending_members()') is not null;` |
-| `20261128020000_finance_register_document.sql` | function `register_finance_document` | `select count(*) from pg_proc where proname = 'register_finance_document';` |
 | `20261128030500_content_audit_log.sql` | table `content_audit_log` | `select to_regclass('public.content_audit_log') is not null;` |
 
 (Any file of the repository can be checked the same way: find a table or function it creates with `grep -n "create" supabase/migrations/<file>`.)
 
-**Step 2: deploy the frontend.** Merge the pull request into `main`; Vercel builds and promotes it (a minute or two). Then do the checks written under "2. Deploy the frontend" of `docs/RELEASE_ORDER.md`: sign in as an executive, open Sign-up requests, upload a receipt, and so on. Do not go on until they pass.
+**Step 2: deploy the frontend.** Merge the pull request into `main`; Vercel builds and promotes it (a minute or two). Then do the checks written under "2. Deploy the frontend" of `docs/RELEASE_ORDER.md`: sign in as an executive, open Sign-up requests, upload a library file, and so on. Do not go on until they pass.
 
 **Step 3: apply the migrations of section 3 ("Apply after the frontend is live").** Same way as step 1, one file at a time, then the "Checks after step 3" of `docs/RELEASE_ORDER.md`. These are the ones that refuse what the old site still did; applied earlier, the live site shows errors. After the last one, do the manual steps at the end of RELEASE_ORDER (validate the NOT VALID constraints a few days later).
 
@@ -89,7 +89,7 @@ If the data itself was damaged (a bad bulk update, a delete), it is a restore, s
 
 ## 4. Restore from a backup
 
-Know before you need it: **a database backup does not contain the files.** Receipts, recordings, library files and notation files live in Storage; a restore brings back the rows that point at them, not the files. A deleted file is gone unless somebody kept a copy. Deciding how the files are kept is an open decision (OWNER_CHECKLIST, "Backups and point-in-time recovery").
+Know before you need it: **a database backup does not contain the files.** Recordings, library files, notation files and attendance excuse proof live in Storage; a restore brings back the rows that point at them, not the files. A deleted file is gone unless somebody kept a copy. Deciding how the files are kept is an open decision (OWNER_CHECKLIST, "Backups and point-in-time recovery").
 
 What the plan gives (check the billing page of the organisation; this was true when written):
 
@@ -99,7 +99,7 @@ What the plan gives (check the billing page of the organisation; this was true w
 | Pro | A daily backup, kept for a week, restorable from the dashboard |
 | Add-on | Point-in-time recovery: restore to any second of the last days |
 
-**A. Restore from the dashboard (Pro and above).** Supabase dashboard, Database, Backups. Choose the backup or, with point-in-time recovery, the moment (the minute before the damage; read the time from `admin_audit_log` / `finance_audit_log` / `content_audit_log`, section 8). The restore replaces the whole database and takes the site offline while it runs; everything written after the chosen moment is lost, including sign-ups and uploads. Do it when nobody is using the portal; tell the executives first. Afterwards sign in, run the checks of section 2 and look for what was lost since the backup (finance entries made in between have to be entered again; their receipt files may still be in Storage).
+**A. Restore from the dashboard (Pro and above).** Supabase dashboard, Database, Backups. Choose the backup or, with point-in-time recovery, the moment (the minute before the damage; read the time from `admin_audit_log` / `content_audit_log`, section 8). The restore replaces the whole database and takes the site offline while it runs; everything written after the chosen moment is lost, including sign-ups and uploads. Do it when nobody is using the portal; tell the executives first. Afterwards sign in, run the checks of section 2 and look for what was lost since the backup (sign-ups, attendance marks and uploads made in between have to be made again; uploaded files may still be in Storage).
 
 **B. Restore from a dump you made (any plan).** Not tested against a real project when this was written: rehearse it once on a scratch project before you rely on it (OWNER_CHECKLIST lists it).
 
@@ -154,7 +154,7 @@ They sign in on their own device, open Admin, and see the member list and "Recen
 
 ### Step 4: change the first account
 
-Now the first administrator may stop being one: Admin, their row, role Executive or Member (or Deactivate, or remove the account if they have no history: "Remove" refuses an account with finance or recording history and says to deactivate it). The functions refuse this while they are the last active administrator, which is why step 2 comes first.
+Now the first administrator may stop being one: Admin, their row, role Executive or Member (or Deactivate, or remove the account if they have no history: "Remove" refuses an account with recording history and says to deactivate it). The functions refuse this while they are the last active administrator, which is why step 2 comes first.
 
 ### Step 5: take the address out of the next sign-up path (a database change: not made here)
 
@@ -191,7 +191,7 @@ What is secret and what is not. The two values the website uses are public by de
 | JWT signing key (signs every session) | Supabase | Dashboard, Authentication, JWT Keys: rotate. Everybody's session stops working when the old key is revoked, so everybody signs in again. This is the heavy tool for "someone stole a session"; deactivating one member (Admin) is the light one, and it blocks the account's data at once through row-level security though its token stays valid until it expires |
 | Vercel and GitHub access | Their own settings | Remove people who left; keep two owners |
 
-After any rotation: sign in, open the portal's menu, open a recording and a receipt (those use signed Storage links), and check the browser console for red lines.
+After any rotation: sign in, open the portal's menu, open a recording and a library file (those use signed Storage links), and check the browser console for red lines.
 
 ## 7. The SQL suites, the contract check and the other tests
 
@@ -206,14 +206,14 @@ Everything below runs on a laptop or in CI, needs no network and no Supabase pro
 | Contract check | `npm run test:contract` (add `:selftest` to prove it still catches each kind of break) | Every table, column, RPC argument, bucket, grant and CHECK value the frontend uses exists in the migrated database and may be used by the role that uses it (`docs/CONTRACT_CHECK.md`). `PGPORT=54431 npm run test:contract` picks the port |
 | Types against the database | `npm run test:types-drift` | `lib/database.types.ts` equals what the migrations produce |
 | Bundle size | `npm run build` then `npm run report:bundle -- --compare docs/bundle-baseline.json` | No route grew by more than 5 kB (CI sets `NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=ci-placeholder` for the build and this report) |
-| API-level suite | `node scripts/e2e/run.mjs` against the TEST project | Real Auth and Storage: roles, uploads, deletes, the finance lifecycle (`scripts/e2e/README.md`) |
+| API-level suite | `node scripts/e2e/run.mjs` against the TEST project | Real Auth and Storage: roles, uploads, deletes, attendance, deactivation (`scripts/e2e/README.md`) |
 | Browser suite | `npm run test:browser` against the TEST project | A real Chromium walks the built portal as every role, including the security headers (`tests/browser/README.md`). Every run leaves rows marked `[e2e]` on the test project: clean up as `scripts/e2e/README.md` says. Do not run two at once: they share the project |
 
 What none of the local checks can show: real Supabase Auth (sign-in, sessions), real Storage (uploads, signed links), real Google sign-in, behaviour on production's actual data and settings. Those are the test project's job and the owner's manual list.
 
 ## 8. Reading the audit logs
 
-Three trails, three tables. In the dashboard's SQL editor you run as the database owner and see everything. An executive reads the same data through the portal's own screens and functions.
+Two trails, two tables. In the dashboard's SQL editor you run as the database owner and see everything. An executive reads the same data through the portal's own screens and functions.
 
 **Who changed a member** (`public.admin_audit_log`; written by the administrator functions): actions `role_changed`, `member_deleted`, `member_updated`, `member_deactivated`, `member_reactivated`, `signup_approved`, `signup_declined`.
 
@@ -225,16 +225,6 @@ select created_at, action, actor_email, details from public.admin_audit_log wher
 ```
 
 The Admin page of the portal shows the last 20 as "Recent admin activity". Sign-up decisions with their reasons are also in `public.signup_reviews` (executives read it through the queue; the reason is never shown to the person).
-
-**Who did what with money** (`public.finance_audit_log`; written by the finance functions): one row for every state change, with the row before and after.
-
-```sql
-select l.created_at, l.entity_type, l.entity_id, l.action, p.email as actor, l.before_data, l.after_data
-from public.finance_audit_log l left join public.profiles p on p.id = l.actor_id
-order by l.id desc limit 50;
--- everything that happened to one expense (entity_type is the table: finance_expenses, finance_payments, funding_claims, ...)
-select * from public.finance_audit_log where entity_type = 'finance_expenses' and entity_id = <id> order by id;
-```
 
 **Who changed content** (`public.content_audit_log`; written by triggers on groups, memberships, events, announcements, resources, imports, recordings, notation notes and archive items). One row says when, who (`actor_id`, null for a migration or maintenance), which kind of thing and which one, what happened, and the changed columns (`details`). An update that changes nothing worth recording writes nothing, and a statement that touches more than ten rows writes one summary row.
 
@@ -270,8 +260,8 @@ select id, email, full_name, role, status, joined_at from public.profiles where 
    select u.id, u.email, u.created_at from auth.users u left join public.profiles p on p.id = u.id where p.id is null;
    ```
    The sign-up trigger creates the profile in the same transaction as the account, so this list should always be empty. If it is not, say so in the incident notes before deleting anything; deleting such an account (Authentication, Users, Delete) lets the person sign up again cleanly.
-4. **A member who left the club and has history.** "Remove" refuses an account with finance or recording history: "This member has finance or recording history, so the account cannot be deleted. Deactivate it instead." Deactivate (Admin, their row). Their data stays, their access stops at once, they lose their group memberships, and an administrator can reactivate them.
-5. **Which rows block a delete.** If you must know why: the references to `public.profiles` and `auth.users` that are not `on delete cascade` or `set null` are the finance and recording records. In the editor: `select conrelid::regclass, conname from pg_constraint where confrelid = 'public.profiles'::regclass and confdeltype not in ('c', 'n');`.
+4. **A member who left the club and has history.** "Remove" refuses an account with recording history: "This member has recording history, so the account cannot be deleted. Deactivate it instead." Deactivate (Admin, their row). Their data stays, their access stops at once, they lose their group memberships, and an administrator can reactivate them.
+5. **Which rows block a delete.** If you must know why: the references to `public.profiles` and `auth.users` that are not `on delete cascade` or `set null` are the recording records (recordings and their notes). In the editor: `select conrelid::regclass, conname from pg_constraint where confrelid = 'public.profiles'::regclass and confdeltype not in ('c', 'n');`.
 
 Never delete the last administrator (the function refuses), and never delete from `profiles` directly: deleting the row in `auth.users` is what cascades.
 
@@ -297,3 +287,31 @@ The first ten minutes. Write down what you saw and the time; every step below le
 8. **Tell people.** The executives, in the channel they use, what is known and when the next update is. After it is repaired, write down what happened, what fixed it and what would have prevented it, and add it to `docs/KNOWN_GAPS.md` if a gap is still open.
 
 What is not monitored today: nobody is told when the site or the database fails, when a deployment breaks, or when a workflow fails in the browser (a failed upload shows a toast and nothing is recorded). The options are in `docs/ops-templates/error-reporting-options.md`; choosing one is the owner's decision.
+
+## 12. Removing the finance tables
+
+The club decided on 29 Nov 2026 not to run finances or reimbursements in the portal. The screens are gone from the frontend, and `supabase/migrations/20261129000000_remove_finance.sql` removes what they used from the database: the finance and reimbursement tables (with the legacy `transactions` ledger and `finance_audit_log`), every finance function, the storage policies of the `finance-private` bucket, and the bucket itself when it is empty. It is listed in `docs/RELEASE_ORDER.md`, section 3: apply it after the frontend without the finance screen is live.
+
+**Dropping the tables deletes every finance record, and no later migration brings them back.** On a project whose records matter (production), do this first:
+
+1. Take a backup (section 4), or a dump by hand.
+2. Export the records the club wants to keep. In the SQL editor, run each of these and use "Export to CSV":
+
+   ```sql
+   select * from public.finance_expenses order by id;
+   select * from public.finance_payments order by id;
+   select * from public.personal_reimbursements order by id;
+   select * from public.funding_claims order by id;
+   select * from public.funding_claim_expenses order by claim_id;
+   select * from public.finance_documents order by id;
+   select * from public.finance_audit_log order by id;
+   select * from public.transactions order by id;
+   ```
+
+3. Download the files the club wants to keep from Storage, bucket `finance-private` (receipts and claim documents).
+
+Then apply the migration (one file in the SQL editor). Afterwards:
+
+- `select count(*) from pg_class where relname like 'finance%' and relnamespace = 'public'::regnamespace;` answers 0.
+- If the bucket held files, the migration left it in place with no policy (nobody signed in can read, write or list it). Empty it in the dashboard (Storage, `finance-private`, select all, delete) and then delete the bucket there. A SQL delete would leave the files in object storage.
+- `supabase/tests/92_finance_removed.test.sql` is the same check as a test.

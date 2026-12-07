@@ -1,8 +1,8 @@
-// admin_delete_member: refused with a readable message for an account that has finance history,
+// admin_delete_member: refused with a readable message for an account that has recording history,
 // and a clean delete for an account that has none (including what a deleted member's old session can still do).
-import { ok, equal, refused, succeeded, rowsOf, firstRow } from "../lib/assert.mjs";
+import { ok, equal, refused, succeeded, rowsOf } from "../lib/assert.mjs";
 import { mark } from "../lib/ctx.mjs";
-import { png } from "../lib/fixtures.mjs";
+import { wav } from "../lib/fixtures.mjs";
 import { put, uid, servedFromCache } from "../lib/storage.mjs";
 
 export default async function adminDelete(t, ctx) {
@@ -10,24 +10,23 @@ export default async function adminDelete(t, ctx) {
   const g = ctx.state.g;
   t.setSection("90 admin delete");
 
-  await t.test("an account with finance history cannot be deleted: the administrator gets the readable message, and nothing is removed", async () => {
-    const sub = firstRow(succeeded(await c.hist.rpc("submit_member_reimbursement", {
-      p_description: mark("History reimbursement"), p_vendor: "Music Shop", p_amount: 9, p_purchase_date: new Date().toISOString().slice(0, 10),
-      p_category: "Supplies", p_payment_card_last4: "1234",
-    }), "hist submits a reimbursement"));
-    const path = `${id.hist}/${uid()}-receipt.png`;
-    succeeded(await put(c.hist, "finance-private", path, png(), "image/png"), "hist uploads a receipt");
-    succeeded(await c.hist.rpc("register_finance_document", {
-      p_storage_path: path, p_document_type: "receipt", p_title: mark("History receipt"), p_mime_type: "image/png", p_file_size_bytes: png().length,
-      p_expense_id: sub.expense_id, p_reimbursement_id: sub.reimbursement_id,
-    }), "register the receipt (the record and its links in one call)");
-    succeeded(await c.execA.rpc("review_personal_reimbursement", { p_reimbursement_id: sub.reimbursement_id, p_decision: "rejected", p_review_note: "e2e: history only" }), "executive rejects it (no money moves)");
+  await t.test("an account with recording history cannot be deleted: the administrator gets the readable message, and nothing is removed", async () => {
+    // A draft take of the member's own in group A: recordings.uploaded_by is a restrict foreign key, so the account must be kept.
+    succeeded(await c.execA.rpc("add_subgroup_member", { p_subgroup_id: g.A, p_member_id: id.hist }), "executive adds hist to group A");
+    const path = `${id.hist}/subgroups/${g.A}/${uid()}-history.wav`;
+    succeeded(await put(c.hist, "recordings", path, wav(0.1), "audio/wav"), "hist uploads a take");
+    const now = new Date().toISOString();
+    succeeded(await c.hist.from("recordings").insert({
+      title: mark("History take"), description: "e2e", subgroup_id: g.A, storage_path: path, mime_type: "audio/wav", media_kind: "audio",
+      status: "draft", audience: "subgroup", recording_kind: "practice", raga: "", tala: "", sruthi: "", tempo: "", duration_seconds: 1,
+      published_at: null, updated_at: now, uploaded_by: id.hist,
+    }).select("id").single(), "hist saves the take as a draft");
 
     refused(await c.execA.rpc("admin_delete_member", { p_target_id: id.hist }), "executive deleting a member", /Only administrators/i);
     refused(await c.hist.rpc("admin_delete_member", { p_target_id: id.hist }), "member deleting themselves", /Only administrators/i);
     refused(await c.admin.rpc("admin_delete_member", { p_target_id: id.admin }), "administrator deleting themselves", /cannot delete themselves/i);
     refused(await c.admin.rpc("admin_delete_member", { p_target_id: "00000000-0000-0000-0000-000000000000" }), "unknown member", /not found/i);
-    const error = refused(await c.admin.rpc("admin_delete_member", { p_target_id: id.hist }), "deleting a member with history", /finance or recording history/i);
+    const error = refused(await c.admin.rpc("admin_delete_member", { p_target_id: id.hist }), "deleting a member with history", /recording history/i);
     ok(/Deactivate it instead/i.test(error.message), `the message should point to deactivation: ${error.message}`);
     equal(error.code, "23503", "error code");
     equal(rowsOf(await c.admin.from("profiles").select("id").eq("id", id.hist), "profile after the refused delete").length, 1, "profile rows after the refused delete");
@@ -53,12 +52,12 @@ export default async function adminDelete(t, ctx) {
     await t.test("the deleted member's old session (a token that has not expired yet) is of no use: reads return nothing and writes are refused", async () => {
       const profiles = rowsOf(await doomed.client.from("profiles").select("id").limit(10), "old session reads profiles");
       equal(profiles.length, 0, "profiles a deleted member's old token reads");
-      for (const table of ["recordings", "resources", "events", "announcements", "subgroups", "finance_expenses"]) {
+      for (const table of ["recordings", "resources", "events", "announcements", "subgroups", "attendance_records"]) {
         const res = await doomed.client.from(table).select("*").limit(3);
         ok(res.error || (res.data || []).length === 0, `${table}: a deleted member's old token read ${res.data?.length} row(s)`);
       }
-      const write = await doomed.client.rpc("submit_member_reimbursement", { p_description: mark("deleted member"), p_vendor: "x", p_amount: 5, p_purchase_date: new Date().toISOString().slice(0, 10), p_category: "Supplies", p_payment_card_last4: "1234" });
-      ok(write.error, `a deleted member's old token submitted a reimbursement: ${JSON.stringify(write.data)}`);
+      const write = await doomed.client.rpc("request_subgroup_enrollment", { target_subgroup_id: g.A });
+      ok(write.error, `a deleted member's old token asked to join a group: ${JSON.stringify(write.data)}`);
       const up = await put(doomed.client, "recordings", `${doomed.id}/subgroups/${g.A}/${uid()}-x.wav`, Buffer.from("RIFFxxxx"), "audio/wav");
       ok(up.error, "a deleted member's old token uploaded a file");
     });

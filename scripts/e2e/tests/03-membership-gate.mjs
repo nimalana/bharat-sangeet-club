@@ -14,7 +14,6 @@ import { mark } from "../lib/ctx.mjs";
 
 const inventory = JSON.parse(readFileSync(new URL("../inventory.json", import.meta.url), "utf8"));
 const WAITING = /waiting for approval by a club executive/i;
-const today = () => new Date().toISOString().slice(0, 10);
 
 export default async function membershipGate(t, ctx) {
   const { c, id } = ctx;
@@ -68,11 +67,10 @@ export default async function membershipGate(t, ctx) {
     ok(!problems.length, `${problems.length} problem(s):\n${problems.join("\n")}`);
   });
 
-  await t.test("its writes are refused in words, and nothing is written: its own profile, an announcement, an event, a reimbursement, a group", async () => {
+  await t.test("its writes are refused in words, and nothing is written: its own profile, an announcement, an event, a group", async () => {
     refused(await a.from("profiles").update({ full_name: "E2E Hijacked" }).eq("id", aid).select("id"), "the applicant editing its own profile", WAITING);
     refused(await a.from("announcements").insert({ title: mark("sneaky"), body: "x", is_pinned: false, subgroup_id: null, created_by: aid }).select("id"), "the applicant posting an announcement", WAITING);
     refused(await a.from("events").insert({ title: mark("sneaky"), description: "", starts_at: new Date(Date.now() + 86400000).toISOString(), location: "", created_by: aid }).select("id"), "the applicant adding an event", WAITING);
-    refused(await a.rpc("submit_member_reimbursement", { p_description: mark("sneaky"), p_vendor: "x", p_amount: 5, p_purchase_date: today(), p_category: "Supplies", p_payment_card_last4: "1234" }), "the applicant submitting a reimbursement");
     refused(await a.rpc("create_subgroup", { subgroup_name: mark("sneaky group"), subgroup_description: "", subgroup_mode: "open" }), "the applicant creating a group");
     refused(await a.from("profiles").update({ status: "active" }).eq("id", aid).select("id"), "the applicant making itself active");
     refused(await a.from("profiles").update({ role: "admin" }).eq("id", aid).select("id"), "the applicant making itself an administrator");

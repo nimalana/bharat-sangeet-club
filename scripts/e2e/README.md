@@ -9,7 +9,7 @@ marked `[e2e]` (or belongs to an `e2e-*@example.com` account) so it can be found
 ## One-time setup
 
 1. Generate the accounts (12 synthetic users: admin, two executives, a group manager, a leader, two members, one to deactivate,
-   one with finance history, one with none, plus two disposable ones: a fresh sign-up that section 03 approves and deletes, and one
+   one with recording history, one with none, plus two disposable ones: a fresh sign-up that section 03 approves and deletes, and one
    that the last section deletes):
 
    ```
@@ -33,13 +33,13 @@ marked `[e2e]` (or belongs to an `e2e-*@example.com` account) so it can be found
 SUPABASE_URL=https://<test-ref>.supabase.co \
 SUPABASE_KEY=sb_publishable_...            \
 NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1    \
-node scripts/e2e/run.mjs [--only groups,finance] [--json out.json]
+node scripts/e2e/run.mjs [--only groups,attendance] [--json out.json]
 ```
 
 * `NODE_USE_ENV_PROXY=1` is needed behind an HTTP proxy (Node's `fetch` ignores `HTTPS_PROXY` otherwise). Keep concurrency modest;
   some proxies answer 429 to many parallel connections.
-* `--only` takes section-name fragments (`finance`, `60`, `anonymous`). Section 10 creates the groups that 30 to 90 use, so list it
-  too when you run one of the later sections alone: `--only "10 groups,60 finance"`. Section 03 needs the two executives that section 00 promotes: `--only "00 accounts,03 membership"`.
+* `--only` takes section-name fragments (`attendance`, `50`, `anonymous`). Section 10 creates the groups that 30 to 90 use, so list it
+  too when you run one of the later sections alone: `--only "10 groups,50 attendance"`. Section 03 needs the two executives that section 00 promotes: `--only "00 accounts,03 membership"`.
 * Exit code 1 means at least one test failed. `NOTE` lines are observations (known or suspected issues recorded without failing).
 * Optional: `SUPABASE_LEGACY_ANON_KEY` (never commit it) adds a comparison of the public concert request with the legacy JWT.
 
@@ -52,11 +52,10 @@ node scripts/e2e/run.mjs [--only groups,finance] [--json out.json]
 | 30 recordings | upload via Storage, draft, publish, notation file, delete in the app's order, non-uploader refused, a signed-in person cannot register a recording against the club-archive bucket (the legacy copy is proven in SQL) |
 | 40 resources | folders, import batch, upload, the app's own list query, rename, visibility, archive, restore, delete, discard a failed upload, group manager rights, links |
 | 50 attendance | draft edit/delete, open, rotate code, check in, mark, clear, absence forms, close, void and totals, thresholds |
-| 60 finance | reimbursement lifecycle with receipts in `finance-private`, club expense, income, funding claims, the five summary cards against a hand-computed ledger, the `create_funding_claim` race |
 | 70 deactivation | a deactivated member with a valid session is refused everywhere; reactivation |
 | 80 anonymous | public concert archive works for a visitor; every table, RPC and bucket in `inventory.json` refuses a visitor |
-| 85 least privilege | an executive, the administrator and a member cannot write the money, attendance, audit and group tables directly (permission denied); the documented gap (finance documents and link tables still insertable) is recorded as a NOTE |
-| 90 admin delete | `admin_delete_member` message for an account with history; clean delete without |
+| 85 least privilege | an executive, the administrator and a member cannot write the attendance, audit and group tables directly (permission denied), and a definer function still works for them |
+| 90 admin delete | `admin_delete_member` message for an account with recording history; clean delete without |
 
 Storage deletes are proven gone three ways: the object is no longer listed, no new signed URL can be made, and a signed URL made
 **before** the delete but never fetched no longer downloads. (A URL that was fetched before the delete can still be served by the
@@ -64,15 +63,13 @@ CDN cache; the suite does not treat that as proof either way, and lists such cas
 
 ## Cleaning up
 
-Money is never hard-deleted by the app, so a run leaves finance rows behind. In this order:
+Attendance, groups and audit rows are never hard-deleted by the app, so a run leaves rows behind. In this order:
 
 1. `node scripts/e2e/cleanup.mjs` removes leftover storage objects through the Storage API (a SQL delete would leave the file
    in object storage). Run it **before** the SQL: the recordings, notations and resources policies only allow a delete while the row
-   still exists. The exception is `finance-private`: a file that still has a `finance_documents` record can only be removed through
-   `remove_finance_document`, which keeps the receipts of decided requests, so the script leaves those and says so (see step 2b).
+   still exists.
 2. `cleanup.sql` deletes every `[e2e]` row, in foreign-key order, in one transaction. It keeps the accounts (and the roles the suite gave them:
    section 00 demotes the two executives before it promotes them again, so a second run still observes a real promotion).
-   2b. Run `node scripts/e2e/cleanup.mjs` again: the `finance-private` files are now unregistered, and an executive can see and delete them.
 3. `cleanup-check.sql` lists what is left (all zero apart from the accounts).
 4. `cleanup-accounts.sql` removes the accounts themselves when you retire the fixtures.
 

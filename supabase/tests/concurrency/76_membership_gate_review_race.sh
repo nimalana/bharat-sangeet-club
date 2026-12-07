@@ -6,7 +6,7 @@
 #
 # A SQL test file runs in one transaction and cannot show a race, so this script works on a
 # private clone of the replayed database with committed data and two connections
-# (see 80_finance_locks.sh, whose interleaving helper this one follows).
+# (its interleaving helper follows the one the removed finance lock test used).
 #
 #   scripts/db-replay.sh runs it after the SQL tests. By hand, against a cluster started with KEEP=1:
 #

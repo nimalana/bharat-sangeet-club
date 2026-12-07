@@ -5,8 +5,8 @@
 // what those tests do not reach on their own:
 //   * the headers as the running server sends them, for a page, a redirect, a 404 and a static file;
 //   * the flows that need the policy to be exactly right: Google sign-in starting, a recording playing (wavesurfer.js), the studio
-//     recording audio and video through the browser's fake devices and playing the drone (Tone.js), a library file and a receipt
-//     opened in a new tab, and a receipt, a take and a PDF from a signed Storage address shown INSIDE a page (an <img>, <audio>,
+//     recording audio and video through the browser's fake devices and playing the drone (Tone.js), a library file
+//     opened in a new tab, and an image, a take and a PDF from a signed Storage address shown INSIDE a page (an <img>, <audio>,
 //     <video> and <iframe>), which is what the preview dialog of Phase 3 does;
 //   * the other direction: the policy refuses what it should (a picture, script, frame, connection, socket, form, object, <base>
 //     and eval from a stranger), and the page cannot be put in somebody else's frame;
@@ -161,11 +161,11 @@ test.describe("files from Storage", () => {
   test.describe("shown inside a page (what the preview dialog of Phase 3 does)", () => {
     test.use({ role: "member" });
 
-    test("a receipt in an <img>, a take in <audio> and <video>, a PDF in an <iframe>, and each as a blob: address", async ({ page, guard }) => {
+    test("an image in an <img>, a take in <audio> and <video>, a PDF in an <iframe>, and each as a blob: address", async ({ page, guard }) => {
       const state = loadState();
       const { ids } = fx();
       await openScreen(page, "home");
-      const receipt = await signedAddress(page, "finance-private", ids.reqToPay.receipt.path);
+      const image = await signedAddress(page, "recording-notations", ids.imagePath);
       const pdf = await signedAddress(page, "club-resources", ids.fileKeptPath);
       const takePath = await page.evaluate(async ({ base, key, sessionKey, id }) => {
         const token = JSON.parse(window.localStorage.getItem(sessionKey) || "{}").access_token;
@@ -174,7 +174,7 @@ test.describe("files from Storage", () => {
       }, { base: state.supabaseUrl, key: state.supabaseKey, sessionKey: SESSION_KEY, id: ids.recording });
       const take = await signedAddress(page, "recordings", takePath);
 
-      const outcome = await page.evaluate(async ({ receipt, pdf, take }) => {
+      const outcome = await page.evaluate(async ({ image, pdf, take }) => {
         const settle = (element, event) => new Promise((resolve) => {
           element.addEventListener(event, () => resolve("ok"));
           element.addEventListener("error", () => resolve("error"));
@@ -182,16 +182,16 @@ test.describe("files from Storage", () => {
         });
         const add = (element) => { document.body.append(element); return element; };
         const result = {};
-        result.img = await settle(add(Object.assign(document.createElement("img"), { src: receipt })), "load");
+        result.img = await settle(add(Object.assign(document.createElement("img"), { src: image })), "load");
         result.audio = await settle(add(Object.assign(document.createElement("audio"), { src: take, preload: "auto" })), "loadedmetadata");
         result.video = await settle(add(Object.assign(document.createElement("video"), { src: take, preload: "auto" })), "loadedmetadata");
         result.iframe = await settle(add(Object.assign(document.createElement("iframe"), { src: pdf, width: 400, height: 300 })), "load");
         // The same files fetched and shown from a blob: address, as a preview that downloads first would.
         const blobOf = async (address) => URL.createObjectURL(await (await fetch(address)).blob());
-        result.blobImg = await settle(add(Object.assign(document.createElement("img"), { src: await blobOf(receipt) })), "load");
+        result.blobImg = await settle(add(Object.assign(document.createElement("img"), { src: await blobOf(image) })), "load");
         result.blobVideo = await settle(add(Object.assign(document.createElement("video"), { src: await blobOf(take), preload: "auto" })), "loadedmetadata");
         return result;
-      }, { receipt, pdf, take });
+      }, { image, pdf, take });
 
       expect(outcome).toEqual({ img: "ok", audio: "ok", video: "ok", iframe: "ok", blobImg: "ok", blobVideo: "ok" });
       expect(page.frames().some((frame) => frame.url().startsWith(`${new URL(state.supabaseUrl).origin}/storage/v1/object/sign/club-resources/`)), "the PDF frame went to its signed address").toBe(true);
@@ -219,7 +219,7 @@ test.describe("files from Storage", () => {
   test.describe("opened in the preview dialog, and from there in a new tab", () => {
     test.use({ role: "executive" });
 
-    // Phase 3.3: a receipt chip and a library file's Open show the file over the page first (PreviewDialog); "Open in a new tab" is in every
+    // Phase 3.3: a library file's Open shows the file over the page first (PreviewDialog); "Open in a new tab" is in every
     // preview. The address the preview shows the file from and the address the new tab opens must be the same signed address.
     async function openedFromPreview(page, context, { element, bucket }) {
       const base = new URL(loadState().supabaseUrl).origin;
@@ -239,15 +239,8 @@ test.describe("files from Storage", () => {
       return preview;
     }
 
-    test("a receipt and a library file open on their signed addresses in a preview, and the new tab keeps no link to the page", async ({ page, context }) => {
+    test("a library file opens on its signed address in a preview, and the new tab keeps no link to the page", async ({ page, context }) => {
       const t = fx().titles;
-      await openScreen(page, "finances");
-      await page.getByRole("tab", { name: "reimbursements" }).click();
-      await page.locator(".reimbursement-card", { hasText: t.reqToPay }).locator(".document-chip").first().click();
-      const receipt = await openedFromPreview(page, context, { element: "img", bucket: "finance-private" });
-      await receipt.getByRole("button", { name: "Close" }).click();
-      await expect(receipt).toHaveCount(0);
-
       await openScreen(page, "documents");
       await page.getByRole("button", { name: new RegExp(t.fileKept.replace(/[[\]]/g, "\\$&")) }).click();
       await page.getByRole("dialog").getByRole("button", { name: /Open file/ }).click();

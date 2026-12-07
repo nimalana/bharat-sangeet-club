@@ -6,11 +6,6 @@
 //   SUPABASE_URL=https://<ref>.supabase.co SUPABASE_KEY=sb_publishable_... \
 //   NODE_USE_ENV_PROXY=1 node scripts/e2e/cleanup.mjs [--paths orphans.json]
 //
-// finance-private is the other way round (20261127050200): a file that still has a finance_documents record can only be
-// removed through remove_finance_document, which refuses decided requests, so the receipts of the suite's reimbursements
-// stay until cleanup.sql has removed their records. Then run this script a SECOND time: the file is unregistered, an
-// executive sees it and may delete it. The script says so when it meets such files.
-//
 // It signs in as the e2e accounts, walks each account's folder in every bucket as an executive, and removes what
 // it finds (as the executive, or as the owner when the executive is refused).
 // --paths takes a JSON array of {"bucket": "<bucket>", "path": "<uid>/<file>"}: files to try by name, for a file the
@@ -23,7 +18,7 @@ import { newClient } from "./lib/ctx.mjs";
 import { ACCOUNTS } from "./accounts.mjs";
 import { describeError } from "./lib/assert.mjs";
 
-const BUCKETS = ["recordings", "recording-notations", "club-resources", "club-archive", "attendance-excuses", "finance-private"];
+const BUCKETS = ["recordings", "recording-notations", "club-resources", "club-archive", "attendance-excuses"];
 const args = process.argv.slice(2);
 const pathsFile = args.includes("--paths") ? args[args.indexOf("--paths") + 1] : null;
 const cfg = loadConfig();
@@ -87,10 +82,6 @@ if (pathsFile) {
   }
 }
 
-const financeLeft = stuck.filter((x) => x.bucket === "finance-private");
-if (financeLeft.length) console.log(`${financeLeft.length} file(s) in finance-private still have a finance_documents record: run cleanup.sql, then run this script again.`);
 console.log("removed through the Storage API:", JSON.stringify(removed));
-const other = stuck.filter((x) => x.bucket !== "finance-private" || !financeLeft.includes(x));
-if (other.length) { console.log("could not be removed:", JSON.stringify(other, null, 1)); process.exitCode = 1; }
-else if (financeLeft.length) process.exitCode = 1;
+if (stuck.length) { console.log("could not be removed:", JSON.stringify(stuck, null, 1)); process.exitCode = 1; }
 console.log("Now run cleanup.sql on the test project, then cleanup-check.sql to confirm nothing is left.");
