@@ -1,5 +1,5 @@
 -- move_resource, list_resource_tree_files and delete_resource_tree
--- (20261206220000_resource_move_and_folder_delete.sql).
+-- (20261206230000_resource_move_and_folder_delete.sql).
 begin;
 do $$
 declare
