@@ -24,7 +24,7 @@ import { useIdlePrefetch } from "../hooks/use-idle-prefetch";
 import { useProfilePrompt } from "../hooks/use-profile-prompt";
 import { SignupRequestsPage } from "../../admin/components/signup-requests-page";
 import { BootstrapFailedScreen } from "./bootstrap-failed-screen";
-import { AttendancePage, CalendarDialogs, CalendarPage, ClubArchiveManager, CompleteProfileDialog, FinancePage, MembersPage, OwnProfileDialog, RecordingWorkspace, ResourceLibrary } from "./lazy-screens";
+import { AttendancePage, CalendarDialogs, CalendarPage, ClubArchiveManager, CompleteProfileDialog, MembersPage, OwnProfileDialog, RecordingWorkspace, ResourceLibrary } from "./lazy-screens";
 import { LoadingScreen } from "./loading-screen";
 import { PendingScreen, RejectedScreen } from "./membership-screens";
 import { PortalFooter } from "./portal-footer";
@@ -101,7 +101,6 @@ export function Portal({ publicConcerts = null }: { publicConcerts?: PublicConce
 
         {shown === "documents" && <ResourceLibrary user={user} role={role} groups={availableGroups} memberships={memberships} events={events} onResourceCountChange={setResourceCount} initialScope={nav.resourceInitialScope} />}
 
-        {shown === "finances" && <FinancePage user={user} role={role} groups={availableGroups} events={events} />}
 
         {outcome.kind === "refused" && <SectionRefused label={SECTION_LABELS[outcome.section]} onHome={() => navigate("home")} />}
       </SectionBoundary>

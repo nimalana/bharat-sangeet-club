@@ -12,6 +12,7 @@ export type Pending =
   | { kind: "decline"; row: RosterRow }
   | { kind: "leave" }
   | { kind: "archive" }
+  | { kind: "delete" }
   | null;
 
 export const roleLabels: Record<GroupRole, string> = { member: "Member", leader: "Leader", manager: "Manager" };

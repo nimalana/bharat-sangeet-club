@@ -17,7 +17,7 @@
 //    empty answer from storage for a successful delete. Checked by what each screen does now:
 //    club archive manager, library item, recording and notation deletes -> "deleting a stored file: an empty answer is
 //    not a success" groups; the studio's clean-up and the archive upload's clean-up -> their own groups below;
-//    finance's -> finance.test.tsx; the attendance excuse upload -> attendance.test.tsx (that one still uses a bare
+//    the attendance excuse upload -> attendance.test.tsx (that one still uses a bare
 //    remove on purpose; the test pins what it does).
 //  people-recordings-wiring "the recording and resource screens delete files through the helper and show its sentence":
 //    -> the same groups: the sentence on screen is the helper's (refused / storage error), and the row is only deleted
@@ -767,14 +767,14 @@ describe("deleting a library file: an empty answer from storage is not a success
   });
 
   it("a file already gone lets the row go; the file is removed first, from the bucket the row names", async () => {
-    fake.storage("club-finance-docs", "remove").reply(ok([]));
-    fake.storage("club-finance-docs", "createSignedUrl").reply(fail("Object not found"));
+    fake.storage("legacy-docs", "remove").reply(ok([]));
+    fake.storage("legacy-docs", "createSignedUrl").reply(fail("Object not found"));
     fake.from("resources", "delete").reply(ok([{ id: 4 }]));
-    const { notify, onRemoved } = renderActions({ storage_bucket: "club-finance-docs" });
+    const { notify, onRemoved } = renderActions({ storage_bucket: "legacy-docs" });
     await confirmDelete("Delete");
     await waitFor(() => expect(onRemoved).toHaveBeenCalledTimes(1));
-    expect(fake.storage("club-finance-docs", "remove").calls[0].args[0]).toEqual(["club/syllabus.pdf"]);
-    expect(fake.storage("club-finance-docs", "remove").calls[0].seq).toBeLessThan(fake.from("resources", "delete").calls[0].seq);
+    expect(fake.storage("legacy-docs", "remove").calls[0].args[0]).toEqual(["club/syllabus.pdf"]);
+    expect(fake.storage("legacy-docs", "remove").calls[0].seq).toBeLessThan(fake.from("resources", "delete").calls[0].seq);
     expect(notify.find("The file was deleted").tone).not.toBe("error");
   });
 

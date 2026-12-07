@@ -104,7 +104,7 @@ button,a{transition:color .16s ease-out,background-color .16s ease-out,border-co
 .search input{background:transparent}
 input,select,textarea{min-height:44px;border:1px solid var(--line)!important;background:var(--paper)!important;color:var(--ink);padding:10px 12px}
 input::placeholder,textarea::placeholder{color:#65757e;opacity:1}
-.recording-list,.member-grid,.discover-grid,.admin-stats,.attendance-summary-grid,.finance-summary{margin-top:28px}
+.recording-list,.member-grid,.discover-grid,.admin-stats,.attendance-summary-grid{margin-top:28px}
 .member-card:hover,.discover-card:hover{background:var(--carolina-pale)!important}
 .modal-backdrop{backdrop-filter:none;background:rgba(23,37,47,.72)}
 .modal{border-radius:0;border:1px solid var(--ink);background:var(--ivory);box-shadow:14px 18px 40px rgba(23,37,47,.2)}

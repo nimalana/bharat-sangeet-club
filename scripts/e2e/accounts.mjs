@@ -13,13 +13,13 @@
 export const ACCOUNTS = {
   admin:   { email: "e2e-admin@example.com",   name: "E2E Admin",          profileRole: "admin",  note: "club admin (set directly: the only other admin is the bootstrap account)" },
   execA:   { email: "e2e-exec-a@example.com",  name: "E2E Executive A",    profileRole: "member", promoteTo: "executive", note: "executive, creates the groups" },
-  execB:   { email: "e2e-exec-b@example.com",  name: "E2E Executive B",    profileRole: "member", promoteTo: "executive", note: "second executive (finance reviews)" },
+  execB:   { email: "e2e-exec-b@example.com",  name: "E2E Executive B",    profileRole: "member", promoteTo: "executive", note: "second executive" },
   manager: { email: "e2e-manager@example.com", name: "E2E Group Manager",  profileRole: "member", note: "plain member who manages groups A and C" },
   leader:  { email: "e2e-leader@example.com",  name: "E2E Group Leader",   profileRole: "member", note: "plain member who leads group A" },
   member1: { email: "e2e-member1@example.com", name: "E2E Member One",     profileRole: "member", note: "plain member of group A" },
   member2: { email: "e2e-member2@example.com", name: "E2E Member Two",     profileRole: "member", note: "plain member of group B" },
   victim:  { email: "e2e-victim@example.com",  name: "E2E Victim",         profileRole: "member", note: "deactivated and reactivated while signed in" },
-  hist:    { email: "e2e-hist@example.com",    name: "E2E With History",   profileRole: "member", note: "has finance history, so admin_delete_member must refuse" },
+  hist:    { email: "e2e-hist@example.com",    name: "E2E With History",   profileRole: "member", note: "has recording history, so admin_delete_member must refuse" },
   nohist:  { email: "e2e-nohist@example.com",  name: "E2E No History",     profileRole: "member", note: "join requests and removal in the groups tests" },
   // Signed in only by tests/03-membership-gate.mjs: left PENDING by the setup SQL, approved by the suite, deleted at the end of that section. Run the setup SQL again to get it back.
   applicant: { email: "e2e-applicant@example.com", name: "E2E Applicant",    profileRole: "member", profileStatus: "pending", optional: true, note: "a fresh sign-up: pending until an executive approves it; used up by section 03" },

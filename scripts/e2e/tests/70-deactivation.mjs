@@ -1,11 +1,10 @@
 // Member deactivation: the member keeps a VALID session (sessions are not revoked, decision D2) and every
 // read, write, upload, signed URL and RPC must still be refused by the database. Then reactivation.
-import { ok, equal, refused, succeeded, rowsOf, firstRow, describeError } from "../lib/assert.mjs";
+import { ok, equal, refused, succeeded, rowsOf, describeError } from "../lib/assert.mjs";
 import { mark } from "../lib/ctx.mjs";
 import { wav, pdf, sha256 } from "../lib/fixtures.mjs";
 import { put, sign, download, freshUrl, uid } from "../lib/storage.mjs";
 
-const today = () => new Date().toISOString().slice(0, 10);
 const recordingRow = (over) => ({
   title: mark("Deactivation take"), description: "e2e", subgroup_id: null, storage_path: "", mime_type: "audio/wav", media_kind: "audio",
   status: "published", audience: "subgroup", recording_kind: "practice", raga: "", tala: "", sruthi: "", tempo: "", duration_seconds: 1,
@@ -59,8 +58,6 @@ export default async function deactivation(t, ctx) {
     equal(boot.profile.status, "active", "status before");
     ok(boot.groups.length > 0 && boot.memberships.length > 0, "groups and memberships are listed before deactivation");
     ok(Number(boot.resource_count) >= 1, "resource_count before");
-    const summary = succeeded(await c.victim.rpc("get_finance_summary"), "summary before");
-    ok(summary && "available_cash" in summary, "finance summary shape");
   });
 
   await t.test("only an administrator can deactivate: an executive, the member and the administrator themselves are refused; the reason is stored", async () => {
@@ -93,7 +90,7 @@ export default async function deactivation(t, ctx) {
     equal(profiles.map((p) => p.id), [id.victim], "the only profile a deactivated member can read is their own");
     equal(profiles[0].status, "deactivated", "own profile status");
     closed(await c.victim.from("profiles").select("id").eq("id", id.execA), "the directory entry of an executive");
-    for (const table of ["recordings", "recording_notes", "resources", "subgroups", "subgroup_memberships", "events", "announcements", "attendance_sessions", "attendance_records", "finance_expenses", "personal_reimbursements", "finance_payments", "finance_documents", "archive_items"]) {
+    for (const table of ["recordings", "recording_notes", "resources", "subgroups", "subgroup_memberships", "events", "announcements", "attendance_sessions", "attendance_records", "archive_items"]) {
       closed(await c.victim.from(table).select("*").limit(5), `${table} read`);
     }
     closed(await c.victim.from("recordings").select("id").eq("id", s.own.id), "the member's own draft take");
@@ -102,8 +99,6 @@ export default async function deactivation(t, ctx) {
     equal([boot.groups.length, boot.memberships.length, boot.announcements.length, boot.events.length, Number(boot.resource_count)], [0, 0, 0, 0, 0], "bootstrap lists");
     const workspace = succeeded(await c.victim.rpc("get_attendance_workspace", { p_scope: "all" }), "attendance workspace while deactivated");
     equal([workspace.sessions.length, workspace.records.length, workspace.excuses.length], [0, 0, 0], "attendance workspace lists");
-    const summary = succeeded(await c.victim.rpc("get_finance_summary"), "finance summary while deactivated");
-    equal(KEYS.map((k) => Number(summary[k])), [0, 0, 0, 0, 0, 0], "finance summary");
   });
 
   await t.test("files are closed: no new signed URL for a recording, a resource or an own file; uploads to every bucket are refused", async () => {
@@ -113,7 +108,6 @@ export default async function deactivation(t, ctx) {
     for (const [bucket, path, bytes, type] of [
       ["recordings", `${id.victim}/subgroups/${g.A}/${uid()}-no.wav`, wav(0.1), "audio/wav"],
       ["recording-notations", `${id.victim}/${uid()}-no.pdf`, pdf("no"), "application/pdf"],
-      ["finance-private", `${id.victim}/${uid()}-no.pdf`, pdf("no"), "application/pdf"],
       ["attendance-excuses", `${id.victim}/${uid()}-no.pdf`, pdf("no"), "application/pdf"],
     ]) {
       const res = await put(c.victim, bucket, path, bytes, type);
@@ -123,9 +117,7 @@ export default async function deactivation(t, ctx) {
     equal((removed.data || []).length, 0, "objects a deactivated member could delete");
   });
 
-  await t.test("writes and RPCs are refused: reimbursement, group request, profile edit, recording row, check-in; a deactivated member cannot be added to a group", async () => {
-    const reimbursement = refused(await c.victim.rpc("submit_member_reimbursement", { p_description: mark("deactivated request"), p_vendor: "x", p_amount: 5, p_purchase_date: today(), p_category: "Supplies", p_payment_card_last4: "1234" }), "submit_member_reimbursement");
-    ok(/deactivated|permission|row-level/i.test(reimbursement.message), `unexpected refusal text: ${reimbursement.message}`);
+  await t.test("writes and RPCs are refused: group request, profile edit, recording row, check-in; a deactivated member cannot be added to a group", async () => {
     refused(await c.victim.rpc("request_subgroup_enrollment", { target_subgroup_id: g.C }), "request_subgroup_enrollment to an open group");
     equal(rowsOf(await c.execA.from("subgroup_memberships").select("status").eq("member_id", id.victim).eq("subgroup_id", g.C).in("status", ["active", "pending", "waitlisted"]), "memberships in C").length, 0, "victim memberships created in group C");
     const edit = await c.victim.from("profiles").update({ full_name: "Changed while deactivated" }).eq("id", id.victim).select("id");
@@ -175,10 +167,6 @@ export default async function deactivation(t, ctx) {
     boot = succeeded(await c.victim.rpc("get_portal_bootstrap"), "bootstrap after re-adding");
     ok(boot.memberships.some((m) => m.subgroup_id === g.A && m.status === "active"), "group A is back in the member's memberships");
     equal(rowsOf(await c.victim.from("recordings").select("id").eq("id", s.own.id), "own take after").length, 1, "the member's own draft survived the deactivation");
-    const written = await c.victim.rpc("submit_member_reimbursement", { p_description: mark("after reactivation"), p_vendor: "x", p_amount: 5, p_purchase_date: today(), p_category: "Supplies", p_payment_card_last4: "1234" });
-    succeeded(written, "a write works again after reactivation");
-    const created = firstRow(written.data);
-    succeeded(await c.victim.rpc("withdraw_member_reimbursement", { p_reimbursement_id: created.reimbursement_id }), "withdraw the test request");
     const audit = rowsOf(await c.admin.from("admin_audit_log").select("action").eq("target_id", id.victim).eq("action", "member_reactivated"), "audit log");
     ok(audit.length >= 1, "no member_reactivated entry in the admin audit log");
   });
@@ -199,5 +187,3 @@ export default async function deactivation(t, ctx) {
     for (const url of fresh) equal((await download(url)).status === 200, false, "a signed URL made before the delete (never fetched) still downloads after the delete");
   });
 }
-
-const KEYS = ["available_cash", "income", "spending", "pending_reimbursement_total", "pending_reimbursement_count", "expected_funding"];

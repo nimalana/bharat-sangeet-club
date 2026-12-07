@@ -1,5 +1,5 @@
 // The small correction controls of the Attendance screen (features/attendance/components/attendance-corrections.tsx): edit,
-// delete or void a meeting, clear a mark, change the policy levels, withdraw an absence form. Their requests go through
+// rename, delete or void a meeting, clear a mark, change the policy levels, withdraw an absence form. Their requests go through
 // lib/api/attendance.ts; this file pins what each one sends, says and leaves on screen, one control at a time.
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -26,16 +26,17 @@ describe("a meeting's corrections: which ones it offers", () => {
     expect(screen.queryByRole("button", { name: "Void meeting" })).not.toBeInTheDocument();
   });
 
-  it("a closed meeting can be voided, not edited or deleted", () => {
+  it("a closed meeting can be renamed or voided, not edited or deleted", () => {
     renderCorrections({ status: "closed" });
+    expect(screen.getByRole("button", { name: "Rename" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Void meeting" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
   });
 
-  it("an open meeting has none", () => {
-    const { container } = renderCorrections({ status: "open" });
-    expect(container).toBeEmptyDOMElement();
+  it("an open meeting can only be renamed", () => {
+    renderCorrections({ status: "open" });
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Rename"]);
   });
 
   it("a canceled one says why it was voided, when it says; otherwise it shows nothing", () => {
@@ -300,6 +301,47 @@ describe("withdrawing an absence form", () => {
     fireEvent.click(within(dialog()).getByRole("button", { name: "Withdraw" }));
     await waitFor(() => expect(notify.find("The form could not be withdrawn.").tone).toBe("error"));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+});
+
+describe("renaming a meeting that has opened", () => {
+  const open = () => {
+    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    return within(dialog()).getByRole("button", { name: "Save title" }).closest("form")!;
+  };
+
+  it("offers only the title; saving sends the trimmed title, says so, closes and reports the change", async () => {
+    fake.rpc("rename_attendance_session").reply(ok(null));
+    const { notify, onChanged } = renderCorrections({ status: "closed" });
+    const form = open();
+    expect(within(form).getByLabelText("Title")).toHaveValue("Opening meeting");
+    expect(within(form).queryByLabelText("Starts")).not.toBeInTheDocument();
+    fireEvent.change(within(form).getByLabelText("Title"), { target: { value: "  Opening night  " } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(notify.find("Meeting renamed").tone).toBe("success"));
+    expect(fake.rpc("rename_attendance_session").calls[0].payload).toEqual({ p_session_id: 5, p_title: "Opening night" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(onChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("an unchanged title closes without a request", async () => {
+    const { onChanged } = renderCorrections({ status: "open" });
+    fireEvent.submit(open());
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(fake.rpc("rename_attendance_session").calls).toHaveLength(0);
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it("a refusal keeps the dialog open with what was typed and says why in words", async () => {
+    fake.rpc("rename_attendance_session").reply(fail(RAW));
+    const { notify, onChanged } = renderCorrections({ status: "closed" });
+    const form = open();
+    fireEvent.change(within(form).getByLabelText("Title"), { target: { value: "New title" } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(notify.toasts().filter((toast) => toast.tone === "error")).toHaveLength(1));
+    expect(notify.messages().join(" ")).not.toContain("violates");
+    expect(within(dialog()).getByLabelText("Title")).toHaveValue("New title");
     expect(onChanged).not.toHaveBeenCalled();
   });
 });

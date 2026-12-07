@@ -1,5 +1,5 @@
 {
-  "_doc": "Configuration of scripts/contract-check. Nothing here names a source file: row types are found by their TypeScript name wherever they are declared. Since R2 (generated types in lib/database.types.ts, row types written as Pick<Tables<\"x\">, ...>) a row type is listed here only when it narrows a column the generated type cannot narrow: text columns with a CHECK constraint (paid_by, direction, reason_category, note_type, media_kind, audience, status of profiles) and the attendance mark with the UI-only 'pending'. Their literal unions are compared with the CHECK constraint. rpcShapes compare the keys of a function's JSON answer, which the generated types cannot see (Json).",
+  "_doc": "Configuration of scripts/contract-check. Nothing here names a source file: row types are found by their TypeScript name wherever they are declared. Since R2 (generated types in lib/database.types.ts, row types written as Pick<Tables<\"x\">, ...>) a row type is listed here only when it narrows a column the generated type cannot narrow: text columns with a CHECK constraint (reason_category, note_type, media_kind, audience, status of profiles) and the attendance mark with the UI-only 'pending'. Their literal unions are compared with the CHECK constraint. rpcShapes compare the keys of a function's JSON answer, which the generated types cannot see (Json).",
   "floors": {
     "rpc": 40,
     "tables": 40,
@@ -23,12 +23,6 @@
     },
     "Excuse": {
       "table": "attendance_excuses"
-    },
-    "Expense": {
-      "table": "finance_expenses"
-    },
-    "Payment": {
-      "table": "finance_payments"
     },
     "Recording": {
       "table": "recordings"

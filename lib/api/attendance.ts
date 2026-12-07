@@ -107,6 +107,12 @@ export async function updateAttendanceSession(input: { sessionId: number; title:
   must(await client.rpc("update_attendance_session", { p_session_id: input.sessionId, p_title: input.title, p_starts_at: input.startsAt }));
 }
 
+/** Corrects the title of a meeting that is a draft, open or closed (its time and marks are not touched). */
+export async function renameAttendanceSession(sessionId: number, title: string): Promise<void> {
+  const client = db();
+  must(await client.rpc("rename_attendance_session", { p_session_id: sessionId, p_title: title }));
+}
+
 /** Deletes a meeting that has not opened. */
 export async function deleteAttendanceSession(sessionId: number): Promise<void> {
   const client = db();

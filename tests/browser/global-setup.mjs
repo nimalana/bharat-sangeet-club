@@ -30,7 +30,7 @@ export default async function globalSetup() {
     } else results.push("E2E_KEEP=1: fixtures kept");
     stop(server?.child);
     log(`teardown: ${results.join("; ")}`);
-    log("Finance, attendance, group and audit rows stay until the cleanup scripts run (scripts/e2e/README.md, \"Cleaning up\").");
+    log("Attendance, group and audit rows stay until the cleanup scripts run (scripts/e2e/README.md, \"Cleaning up\").");
   };
   try {
     await prepareAccounts(ctx);

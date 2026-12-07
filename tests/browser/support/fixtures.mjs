@@ -5,21 +5,18 @@
 //   groups       "BR Group A" (approval): manager = manager, leader = leader, members member1 and victim, and two PENDING requests
 //                (nohist's is approved by a journey, hist's stays); "BR Open Group" (open), which member1 is not in
 //   calendar     a club-wide date today, a group-A date in three days; a pinned club announcement and a group-A announcement
-//   recordings   one published group-A take by member1 with a text note
+//   recordings   one published group-A take by member1 with a text note, and an unregistered PNG in member1's notation folder
 //   resources    a folder with a link and a PDF inside, plus two top-level PDFs (one a journey deletes, one that stays)
 //   attendance   a CLOSED group-A meeting with marks, and an OPEN group-A meeting whose check-in code is kept in fx
-//   finance      requests by member1: two submitted with two receipts each, one approved (to pay), one paid; club expenses
-//                (one to claim, one to void, one on the fixture funding claim); the claim; income
 //   archive      a public concert (it must exist BEFORE `next build`: the landing page is prerendered with it) and a members-only recording
 import { ACCOUNT_KEYS } from "../../../scripts/e2e/accounts.mjs";
 import { mark, RUN } from "../../../scripts/e2e/lib/ctx.mjs";
 import { png, pdf, wav } from "../../../scripts/e2e/lib/fixtures.mjs";
 import { put, uid } from "../../../scripts/e2e/lib/storage.mjs";
-import { describeError, firstRow, ok, rowsOf, succeeded } from "../../../scripts/e2e/lib/assert.mjs";
+import { firstRow, ok, rowsOf, succeeded } from "../../../scripts/e2e/lib/assert.mjs";
 
 const hoursFromNow = (hours) => new Date(Date.now() + hours * 3600000).toISOString();
 const daysFromNow = (days) => hoursFromNow(days * 24);
-const today = () => new Date().toISOString().slice(0, 10);
 // Today at 16:00 UTC (noon in New York): inside the calendar's current month whatever the time of day.
 const todayNoon = () => { const d = new Date(); d.setUTCHours(16, 0, 0, 0); return d.toISOString(); };
 
@@ -103,6 +100,9 @@ export async function seed(ctx) {
     ids.recording = row.id;
     titles.note = mark("BR Notation text");
     succeeded(await c.member1.from("recording_notes").insert({ recording_id: row.id, title: "Notation", note_type: "text", body: titles.note, storage_path: null, mime_type: null, uploaded_by: id.member1 }), "insert the notation text");
+    // An image in member1's own notation folder, registered by no row: what the CSP test shows in an <img> (its uploader may read it).
+    ids.imagePath = `${id.member1}/${uid()}-browser-suite.png`;
+    succeeded(await put(c.member1, "recording-notations", ids.imagePath, png(), "image/png"), "upload the image for the file tests");
   });
 
   // ---- resources ------------------------------------------------------------------------------------------
@@ -144,63 +144,6 @@ export async function seed(ctx) {
     ok(/^\d{6}$/.test(String(opened.check_in_code)), `check-in code is not six digits: ${opened.check_in_code}`);
     ids.sessionOpen = open.id;
     ids.checkInCode = String(opened.check_in_code);
-  });
-
-  // ---- finance --------------------------------------------------------------------------------------------
-  // The app's uploadDocument(): file to finance-private, then ONE register_finance_document call creates the record and every link
-  // (the four document tables take no direct writes since 20261128029000).
-  async function uploadDoc(who, { type = "receipt", title, buffer = png(), mime = "image/png", name = "receipt.png", last4 = null, links = {} }) {
-    const client = c[who];
-    const path = `${id[who]}/${uid()}-${name}`;
-    succeeded(await put(client, "finance-private", path, buffer, mime), `upload ${title}`);
-    const saved = await client.rpc("register_finance_document", {
-      p_storage_path: path, p_document_type: type, p_title: title, p_mime_type: mime, p_file_size_bytes: buffer.length, p_payment_card_last4: last4 ?? undefined,
-      p_expense_id: links.expenseId || undefined, p_reimbursement_id: links.reimbursementId || undefined, p_claim_id: links.claimId || undefined,
-    });
-    if (saved.error) throw new Error(`record ${title} failed: ${describeError(saved.error)}`);
-    return { id: Number(saved.data), path };
-  }
-  async function memberRequest(key, text, amount, { extraReceipt = false } = {}) {
-    const description = label(key, text);
-    const sub = firstRow(succeeded(await c.member1.rpc("submit_member_reimbursement", { p_description: description, p_vendor: "Music Shop", p_amount: amount, p_purchase_date: today(), p_category: "Supplies", p_payment_card_last4: "1234", p_member_note: "browser suite" }), `submit ${text}`));
-    const request = { expenseId: Number(sub.expense_id), reimbursementId: Number(sub.reimbursement_id) };
-    const links = { expenseId: request.expenseId, reimbursementId: request.reimbursementId };
-    request.receipt = await uploadDoc("member1", { title: mark(`BR Receipt ${text}`), last4: "1234", links });
-    if (extraReceipt) {
-      titles[`${key}Extra`] = mark(`BR Extra receipt ${text}`);
-      request.extra = await uploadDoc("member1", { title: titles[`${key}Extra`], last4: "1234", links });
-    }
-    ids[key] = request;
-    return request;
-  }
-  async function clubExpense(key, text, amount) {
-    const description = label(key, text);
-    const expenseId = Number(succeeded(await c.execA.rpc("record_club_expense", { p_description: description, p_vendor: "Music Shop", p_amount: amount, p_purchase_date: today(), p_category: "Supplies", p_account_name: "Club bank account", p_payment_card_last4: "4321", p_event_related: false }), `record ${text}`));
-    await uploadDoc("execA", { title: mark(`BR Receipt ${text}`), last4: "4321", links: { expenseId } });
-    ids[key] = expenseId;
-    return expenseId;
-  }
-
-  await step("finance", async () => {
-    // Two requests with two receipts each: one is cleaned by the executive, the other by the member.
-    const byExec = await memberRequest("reqExecRemoves", "Request, executive removes a receipt", 31, { extraReceipt: true });
-    ids.docExecRemoves = byExec.extra;
-    const byMember = await memberRequest("reqMemberRemoves", "Request, member removes a receipt", 32, { extraReceipt: true });
-    ids.docMemberRemoves = byMember.extra;
-    // One approved by execB (to be paid by execA in the browser) and one approved and paid.
-    const toPay = await memberRequest("reqToPay", "Request approved, to pay", 33);
-    succeeded(await c.execB.rpc("review_personal_reimbursement", { p_reimbursement_id: toPay.reimbursementId, p_decision: "approved", p_approved_amount: 33, p_review_note: "ok" }), "approve the request to pay");
-    const paid = await memberRequest("reqPaid", "Request already paid", 34);
-    succeeded(await c.execB.rpc("review_personal_reimbursement", { p_reimbursement_id: paid.reimbursementId, p_decision: "approved", p_approved_amount: 34, p_review_note: "ok" }), "approve the paid request");
-    succeeded(await c.execB.rpc("pay_personal_reimbursement", { p_reimbursement_id: paid.reimbursementId, p_payment_date: today(), p_account_name: "Club bank account" }), "pay the request");
-
-    succeeded(await c.execA.rpc("record_finance_income", { p_description: label("income", "Dues income"), p_amount: 120, p_payment_date: today(), p_category: "Membership dues", p_counterparty: "Members" }), "record income");
-    await clubExpense("expToClaim", "Club expense to claim", 21);
-    await clubExpense("expToVoid", "Club expense to void", 22);
-    const inClaim = await clubExpense("expInClaim", "Club expense on a claim", 23);
-    const claim = firstRow(succeeded(await c.execA.rpc("create_funding_claim", { p_title: label("claim", "Funding claim"), p_funder_name: "GPSG Senate", p_award_reference: "BR-1", p_heellife_reference: "", p_submission_deadline: null, p_notes: "browser suite", p_expense_ids: [inClaim] }), "create the funding claim"));
-    ids.claim = claim.id;
-    await uploadDoc("execA", { type: "funding_approval", title: mark("BR Funding approval"), links: { claimId: claim.id } });
   });
 
   // ---- club archive (the public concert page is prerendered, so this must exist before the build) ----------

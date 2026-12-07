@@ -2,7 +2,7 @@
 //
 // The Supabase client does not throw on a failed query: it returns
 // `{ data: null, error }`. Turning that into `data || []` replaced good,
-// on-screen data with an empty list (Finance then showed $0.00 as the balance).
+// on-screen data with an empty list (a screen then showed nothing at all).
 // A failed refresh keeps what is shown and tells the person; it never blanks it.
 
 type ListResult<T> = { data: T[] | null; error?: unknown };

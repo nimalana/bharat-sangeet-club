@@ -31,7 +31,7 @@ without a screen test changing:
 | The test helpers themselves (`a11y.ts`, `keyboard.ts`) | `tests/component/test-support.test.tsx` |
 | `components/ui/toast.tsx` | `tests/component/toast-provider.test.tsx` (the provider and its viewport), `toast-context-groups.test.tsx` (screens inside a provider show their toast in the viewport), `toast-spy.test.tsx` (the test spy itself), `toast-tone.test.tsx` (tone rules) |
 | `scripts/check-boundaries.mjs` (import rules, no import cycle) | `tests/boundaries.test.mjs`: the repository itself is clean, the layer of each path, each allowed and refused pair, cycles through run-time imports and not through type imports. `npm run lint:boundaries:selftest` builds a throwaway tree with one violation per rule. |
-| Screens that adopted a piece | the screen's own tests: `action-feedback.test.tsx` (announcement pin and delete, member access), `members-directory.test.tsx` (the `use-query` pilot), and the loading and failure cases in `attendance.test.tsx` and `finance.test.tsx` |
+| Screens that adopted a piece | the screen's own tests: `action-feedback.test.tsx` (announcement pin and delete, member access), `members-directory.test.tsx` (the `use-query` pilot), and the loading and failure cases in `attendance.test.tsx` |
 
 When a screen moves onto a shared piece, write the test that pins the old behaviour first and check that it passes on the old
 code, then move the screen: the test is what shows the move changed nothing.
@@ -48,9 +48,9 @@ What these can and cannot prove, with examples: `docs/UI_PATTERNS.md` section 9.
 
 ```bash
 node --test tests/dates.test.mjs                        # one pure-logic file
-npx vitest run tests/component/finance.test.tsx         # one component file
-npx vitest run tests/component/finance.test.tsx -t "Mark paid"   # tests whose name contains the text
-npx vitest tests/component/finance.test.tsx             # watch mode while writing
+npx vitest run tests/component/attendance.test.tsx      # one component file
+npx vitest run tests/component/attendance.test.tsx -t "Check-in"   # tests whose name contains the text
+npx vitest tests/component/attendance.test.tsx          # watch mode while writing
 ```
 
 ## Rules that keep the tests useful
@@ -71,12 +71,12 @@ Script answers before rendering:
 ```ts
 import { fake, ok, fail, withCount, never, rejects, after, deferred } from "../support/fake-supabase";
 
-fake.rpc("get_finance_summary").reply(ok({ available_cash: 120 }));
-fake.from("finance_expenses").reply(ok([expenseRow]));                 // any operation on the table
-fake.from("finance_documents", "insert").reply(ok({ id: 9 }));         // only inserts
+fake.rpc("get_attendance_pulse").reply(ok({ version: 3 }));
+fake.from("events").reply(ok([eventRow]));                             // any operation on the table
+fake.from("resources", "insert").reply(ok({ id: 9 }));                 // only inserts
 fake.from("resources", "select").reply(withCount(120, rows));          // an answer with a count
-fake.storage("finance-private", "remove").reply(ok([]));               // a delete that removed nothing
-fake.rpc("pay_personal_reimbursement").replyOnce(fail("Already paid")); // the next call only
+fake.storage("club-resources", "remove").reply(ok([]));                // a delete that removed nothing
+fake.rpc("close_attendance_session").replyOnce(fail("Already closed")); // the next call only
 fake.rpc("slow").reply(after(20_000, ok(null)));                       // answers after 20 s of fake time
 fake.rpc("hangs").reply(never);                                        // never answers
 fake.rpc("offline").reply(rejects());                                  // rejects, like "Failed to fetch"
@@ -100,7 +100,7 @@ const [call] = fake.from("resources", "insert").calls;
 call.payload;                       // what the insert wrote
 call.used("eq", "parent_id", 7);    // the chain used .eq("parent_id", 7)
 call.uses("range");                 // the arguments of every .range(...)
-fake.rpc("pay_personal_reimbursement").calls[0].args[0];   // the rpc arguments
+fake.rpc("close_attendance_session").calls[0].args[0];     // the rpc arguments
 fake.calls;                         // everything, in order (each call has a `seq`)
 fake.unscripted;                    // calls nobody scripted (they got an empty answer)
 ```
