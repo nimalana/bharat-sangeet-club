@@ -33,6 +33,8 @@ begin
   join pg_class c on c.oid = a.attrelid and c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
   where a.attnum > 0 and not a.attisdropped and a.atttypid in ('numeric'::regtype, 'float4'::regtype, 'float8'::regtype)
     and format('%s.%s', c.relname, a.attname) not in (
+      'attendance_record_audit.previous_units',  -- a copy of attendance_records.unexcused_units, written only by a trigger
+      'attendance_record_audit.new_units',
       'attendance_records.unexcused_units',  -- computed by a trigger from the attendance status, never from client input
       'recordings.duration_seconds')         -- a length of time, not money
     and not exists (
