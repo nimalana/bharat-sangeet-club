@@ -1,7 +1,7 @@
 "use client";
 
 import type { User } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ScopeFilter } from "../../../lib/db";
 import { sectionFromSearch, sectionUrl, type Section } from "../../../lib/sections";
 
@@ -24,6 +24,9 @@ export function attendanceTabFromUrl(): AttendanceTab {
   return params.get("page") === "meetings" || params.get("tab") === "meetings" ? "meetings" : "overview";
 }
 
+const subscribeNothing = () => () => {};
+const signInErrorInUrl = () => new URLSearchParams(window.location.search).has("error_description");
+
 /**
  * Which page is open and which address shows it. The address is the truth: a page is opened by pushing ?page=<name>, the
  * browser's back and forward buttons put the page (and the sign-in screen of the public site, ?signin=1) back, and a
@@ -35,6 +38,10 @@ export function attendanceTabFromUrl(): AttendanceTab {
 export function usePortalNavigation({ user, loadData }: { user: User | null; loadData: () => void | Promise<void> }) {
   const [section, setSection] = useState<Section>(sectionFromUrl);
   const [showLogin, setShowLogin] = useState(false);
+  // A Google sign-in that Supabase could not finish comes back as ?error=…&error_description=…. Without this the visitor
+  // landed on the public site with no word of what happened, which looks like a login loop: the sign-in screen opens
+  // instead and shows the reason (LoginScreen). closeLogin clears the address, which ends it.
+  const returnedWithSignInError = useSyncExternalStore(subscribeNothing, signInErrorInUrl, () => false);
   const [recordingScope, setRecordingScope] = useState<ScopeFilter>("all");
   const [attendanceInitialScope, setAttendanceInitialScope] = useState<ScopeFilter>("all");
   const [resourceInitialScope, setResourceInitialScope] = useState<ScopeFilter>("all");
@@ -79,7 +86,7 @@ export function usePortalNavigation({ user, loadData }: { user: User | null; loa
   const openResourcesFor = (groupId: ScopeFilter) => { setResourceInitialScope(groupId); navigate("documents"); };
 
   return {
-    section, showLogin, navigate, openLogin, closeLogin,
+    section, showLogin: showLogin || returnedWithSignInError, navigate, openLogin, closeLogin,
     recordingScope, attendanceInitialScope, resourceInitialScope,
     openAttendanceFor, openRecordingsFor, openResourcesFor,
   };

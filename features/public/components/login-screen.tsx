@@ -8,7 +8,11 @@ import { heroPhotos } from "../hero-photos";
 export function LoginScreen({ onBack }: { onBack: () => void }) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [sending, setSending] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  // Back from Google with an error (Supabase could not finish the sign-in): say why. This screen only renders in the browser.
+  const [errorMessage, setErrorMessage] = useState(() => {
+    const reason = new URLSearchParams(window.location.search).get("error_description");
+    return reason ? `Google sign-in did not finish: ${reason}` : "";
+  });
 
   async function signInWithGoogle() {
     if (!publicSiteAvailable()) return;
