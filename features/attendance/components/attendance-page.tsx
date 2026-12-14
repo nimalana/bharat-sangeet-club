@@ -3,6 +3,7 @@
 import type { User } from "@supabase/supabase-js";
 import { useMemo, useState } from "react";
 import type { GroupOption, ScopeFilter } from "../../../lib/db";
+import { positiveInteger, useUrlState } from "../../../lib/hooks/use-url-state";
 import { canManageClub } from "../../../lib/permissions";
 import { ErrorBlock } from "../../../components/ui/error-block";
 import { LoadErrorBanner } from "../../../components/ui/load-error";
@@ -17,6 +18,8 @@ import { AttendanceHeader } from "./attendance-header";
 import { AttendanceSummary } from "./attendance-summary";
 import { ATTENDANCE_PANEL_ID, AttendanceTabs, attendanceTabId } from "./attendance-tabs";
 import { CheckInCard } from "./check-in-card";
+import { CheckInDisplay } from "./check-in-display";
+import { CheckInLinkCard } from "./check-in-link-card";
 import { ExcusesTab } from "./excuses-tab";
 import { LiveSessionCard } from "./live-session-card";
 import { MeetingsTab } from "./meetings-tab";
@@ -25,13 +28,23 @@ import { MemberView } from "./member-view";
 import { NewMeetingDialog } from "./new-meeting-dialog";
 import { OverviewTab } from "./overview-tab";
 
-export function AttendancePage({ user, role, groups, initialScope = "all", initialTab = "overview" }: {
+type AttendancePageProps = {
   user: User;
   role: ClubRole;
   groups: GroupOption[];
   initialScope?: ScopeFilter;
   initialTab?: AttendanceTab;
-}) {
+};
+
+// `?display=<meeting>` is the full-screen Show check-in view an executive projects (opened from the live meeting card). Anyone else who
+// opens that address gets the usual page: the database would refuse them the secret anyway.
+export function AttendancePage(props: AttendancePageProps) {
+  const [displaySession, setDisplaySession] = useUrlState<number | null>("display", { parse: positiveInteger, defaultValue: null, history: "push" });
+  if (displaySession !== null && canManageClub(props.role)) return <CheckInDisplay sessionId={displaySession} onExit={() => setDisplaySession(null)} />;
+  return <AttendanceMain {...props} onShowCheckIn={setDisplaySession} />;
+}
+
+function AttendanceMain({ user, role, groups, initialScope = "all", initialTab = "overview", onShowCheckIn }: AttendancePageProps & { onShowCheckIn: (sessionId: number) => void }) {
   const canManage = canManageClub(role);
   // The audience, term and selected meeting are in the address (so a reload, a link and Back keep them); the tab is not (the shell keys
   // this page by its ?tab=, so writing it would remount the page). The tab the page starts on: the one the shell asks for, or the
@@ -97,11 +110,13 @@ export function AttendancePage({ user, role, groups, initialScope = "all", initi
     <AttendanceHeader scopeFilter={scopeFilter} termFilter={termFilter} groups={groups} scopeLabel={scopeLabel} scopeInGroups={scopeInGroups} termOptions={termOptions} canManage={canManage} onScope={changeScope} onTerm={changeTerm} onNewMeeting={() => actions.setShowNewSession(true)} />
     {failedKey === cacheKey && <LoadErrorBanner message="Attendance could not be refreshed. What you see may be out of date." onRetry={() => load()} />}
 
+    {actions.checkInLink && <CheckInLinkCard title={sessions.find((session) => session.id === actions.checkInLink?.sessionId)?.title ?? null} outcome={actions.checkInLinkOutcome} pending={active === "link-check-in"} saving={saving} onConfirm={actions.confirmCheckInLink} onDismiss={actions.dismissCheckInLink} />}
+
     <CheckInCard code={actions.checkInCode} onCodeChange={actions.setCheckInCode} saving={saving} pending={active === "check-in"} feedback={actions.feedback} onSubmit={actions.checkIn} />
 
     {canManage ? <>
       <AttendanceSummary closedCount={closedSessions.length} overall={overallRate(view.attended_total, view.absent_total)} flagged={summaries} />
-      {openSession && <LiveSessionCard session={openSession} liveCode={actions.liveCodeFor(openSession.id)} saving={saving} rotating={active === "rotate"} onRotate={() => actions.rotateCode(openSession.id)}
+      {openSession && <LiveSessionCard session={openSession} liveCode={actions.liveCodeFor(openSession.id)} saving={saving} rotating={active === "rotate"} resetting={active === "reset"} onShow={() => onShowCheckIn(openSession.id)} onReset={() => actions.resetCode(openSession.id)} onRotate={() => actions.rotateCode(openSession.id)}
         onClose={() => setDialog({ kind: "session", sessionId: openSession.id, title: openSession.title, action: "close" })}
         onCancel={() => setDialog({ kind: "session", sessionId: openSession.id, title: openSession.title, action: "cancel" })} />}
       <AttendanceTabs tab={tab} onTab={setTab} pendingExcuseCount={view.excuses_pending} />

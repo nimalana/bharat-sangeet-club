@@ -6,7 +6,7 @@ import { AttendancePage } from "../../features/attendance/components/attendance-
 import { CheckInCard } from "../../features/attendance/components/check-in-card";
 import { setCacheOwner } from "../../lib/cache";
 import { keyboardUser } from "../support/keyboard";
-import { notifySpy, userOf } from "../support/helpers";
+import { CHECKED_IN, notifySpy, userOf } from "../support/helpers";
 import { deferred, fail, fake, ok, type Call } from "../support/fake-supabase";
 
 const session = (id: number, over: Record<string, unknown> = {}) => ({
@@ -195,7 +195,7 @@ describe("the check-in box", () => {
 
   it("says the answer from one live region that is in the page before there is an answer", async () => {
     scriptOverview({ sessions: [session(1)] });
-    fake.rpc("check_in_attendance").replyOnce(fail("That code has expired")).reply(ok(null));
+    fake.rpc("check_in_attendance_v2").replyOnce(fail("That code has expired")).reply(ok(CHECKED_IN));
     renderAttendance({ role: "member" });
     const input = (await screen.findByLabelText("Attendance code")) as HTMLInputElement;
     const region = document.getElementById("attendance-code-result")!;
@@ -212,7 +212,7 @@ describe("the check-in box", () => {
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription(expect.stringContaining("That code has expired"));
     fireEvent.submit(input.closest("form")!);
-    await screen.findByText("You are checked in. Your attendance is confirmed.");
+    await screen.findByText("Attendance confirmed for General Body Meeting. On time.");
     expect(document.getElementById("attendance-code-result")).toBe(region);
     expect(region).toHaveClass("attendance-feedback", "success");
     expect(input).not.toHaveAttribute("aria-invalid");

@@ -26,7 +26,7 @@ export function NewMeetingDialog({ scopeFilter, scopeInGroups, groups, saving, o
       <p id="new-meeting-copy" className="modal-copy">Create a club-wide meeting or subgroup rehearsal.</p>
       <label>Audience<select ref={firstField} name="audience" defaultValue={typeof scopeFilter === "number" && scopeInGroups ? `subgroup:${scopeFilter}` : "club"}><option value="club">Club-wide · General Body Meeting</option>{groups.map((group) => <option key={group.id} value={`subgroup:${group.id}`}>{group.name} · Subgroup rehearsal</option>)}</select></label>
       <label>Meeting date and time<input name="starts_at" type="datetime-local" required defaultValue={localDateTime()} /></label>
-      <label>Code duration<select name="duration" defaultValue="60"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option></select></label>
+      <label>Check-in open for<select name="duration" defaultValue="60"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option></select></label>
       <label className="check-label"><input name="open_now" type="checkbox" defaultChecked /> Open check-in immediately</label>
       <Button type="submit" pending={saving}>{saving ? "Creating…" : "Create meeting"}</Button>
     </form>

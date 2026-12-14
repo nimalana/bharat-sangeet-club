@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   cancelAttendanceSession, checkInAttendance, clearAttendanceStatus, closeAttendanceSession, createAttendanceSession, createExcuseProofUrl, deleteAttendanceSession, getAttendanceOverview,
-  getAttendancePulse, getAttendanceRoster, getMemberAttendance, openAttendanceSession, removeExcuseProof, reviewAttendanceExcuse, rotateAttendanceCode, setAttendanceEligibility, setAttendanceRemediation,
+  getAttendanceDisplay, getAttendancePulse, getAttendanceRoster, getMemberAttendance, openAttendanceSession, removeExcuseProof, resetAttendanceCode, reviewAttendanceExcuse, rotateAttendanceCode, setAttendanceEligibility, setAttendanceRemediation,
   setAttendanceStatus, setAttendanceThresholds, submitAttendanceExcuse, updateAttendanceSession, uploadExcuseProof, voidAttendanceSession, withdrawAttendanceExcuse,
 } from "../../lib/api/attendance";
 import { ApiError } from "../../lib/errors";
@@ -60,8 +60,10 @@ describe("the reads", () => {
 
 // One row per function that only writes: [name, the call, the rpc, the arguments it must send].
 const writes: Array<[string, () => Promise<unknown>, string, Record<string, unknown>]> = [
-  ["checkInAttendance", () => checkInAttendance("123456"), "check_in_attendance", { p_code: "123456" }],
-  ["openAttendanceSession", () => openAttendanceSession(3, 30), "open_attendance_session", { p_session_id: 3, p_duration_minutes: 30 }],
+  ["checkInAttendance", () => checkInAttendance("123456"), "check_in_attendance_v2", { p_code: "123456" }],
+  ["getAttendanceDisplay", () => getAttendanceDisplay(3), "get_attendance_display", { p_session_id: 3 }],
+  ["resetAttendanceCode", () => resetAttendanceCode(3), "reset_attendance_code", { p_session_id: 3 }],
+  ["openAttendanceSession", () => openAttendanceSession(3, 30), "open_attendance_session_v2", { p_session_id: 3, p_duration_minutes: 30 }],
   ["createAttendanceSession (club-wide)", () => createAttendanceSession({ scope: "club", subgroupId: null, title: "General Body Meeting", startsAt: "2026-10-01T23:00:00.000Z" }), "create_attendance_session",
     { p_scope: "club", p_subgroup_id: null, p_title: "General Body Meeting", p_starts_at: "2026-10-01T23:00:00.000Z" }],
   ["createAttendanceSession (subgroup)", () => createAttendanceSession({ scope: "subgroup", subgroupId: 7, title: "Vocal rehearsal", startsAt: "2026-10-01T23:00:00.000Z" }), "create_attendance_session",
@@ -106,11 +108,34 @@ describe.each(writes)("%s", (_name, call, rpc, args) => {
 });
 
 describe("what the writes answer", () => {
-  it("opening check-in and rotating the code hand back the answer, which carries the code", async () => {
-    fake.rpc("open_attendance_session").reply(ok([{ check_in_code: "ABC123", code_expires_at: "x", eligible_count: 4, session_id: 3 }]));
+  it("opening check-in hands back no code (the screen draws it); rotating a fixed code still does", async () => {
+    fake.rpc("open_attendance_session_v2").reply(ok([{ closes_at: "x", eligible_count: 4, session_id: 3 }]));
     fake.rpc("rotate_attendance_code").reply(ok([{ check_in_code: "ZZZ999", code_expires_at: "x", session_id: 3 }]));
-    expect(await openAttendanceSession(3, 60)).toEqual([{ check_in_code: "ABC123", code_expires_at: "x", eligible_count: 4, session_id: 3 }]);
+    expect(await openAttendanceSession(3, 60)).toEqual([{ closes_at: "x", eligible_count: 4, session_id: 3 }]);
     expect(await rotateAttendanceCode(3)).toEqual([{ check_in_code: "ZZZ999", code_expires_at: "x", session_id: 3 }]);
+  });
+
+  it("a typed code names no meeting; a code from the QR link names it", async () => {
+    fake.rpc("check_in_attendance_v2").reply(ok({ ok: true, session_id: 3, title: "GBM", status: "present", minutes_late: 0 }));
+    await checkInAttendance("123456");
+    await checkInAttendance("123456", 3);
+    expect(fake.rpc("check_in_attendance_v2").calls.map((call) => call.payload)).toEqual([{ p_code: "123456" }, { p_code: "123456", p_session_id: 3 }]);
+  });
+
+  it("a wrong or throttled code is an answer, not an error: the failure row has to commit", async () => {
+    fake.rpc("check_in_attendance_v2").replyOnce(ok({ ok: false, reason: "invalid" })).reply(ok({ ok: false, reason: "throttled", retry_after_seconds: 240 }));
+    expect(await checkInAttendance("000000", 3)).toEqual({ ok: false, reason: "invalid" });
+    expect(await checkInAttendance("000000", 3)).toEqual({ ok: false, reason: "throttled", retry_after_seconds: 240 });
+  });
+
+  it("the display asks for one meeting and resetting the code names it", async () => {
+    const display = { secret: "c2VjcmV0", period_seconds: 30, digits: 6, server_now: "2026-12-07T00:00:00Z", closes_at: "2026-12-07T01:00:00Z", title: "GBM", check_in_url_base: "https://club.test" };
+    fake.rpc("get_attendance_display").reply(ok(display));
+    fake.rpc("reset_attendance_code").reply(ok(null));
+    expect(await getAttendanceDisplay(3)).toEqual(display);
+    await resetAttendanceCode(3);
+    expect(rpcCall("get_attendance_display").payload).toEqual({ p_session_id: 3 });
+    expect(rpcCall("reset_attendance_code").payload).toEqual({ p_session_id: 3 });
   });
 
   it("creating a meeting hands back the new row", async () => {

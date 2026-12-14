@@ -1,10 +1,12 @@
-// The live check-in flow: a member types the code; an executive creates a meeting, opens check-in, and rotates the code. The
-// code is shown only on the device that opened or rotated it (the database stores no readable copy), and the form message
-// says what the last check-in or opening answered.
+// The live check-in flow: a member types the code; an executive creates a meeting, opens check-in, and resets or (for a meeting opened
+// with the old fixed code) rotates the code. A rotating meeting has no code to show here: the Show check-in screen draws it. The
+// old fixed code is shown only on the device that rotated it (the database stores no readable copy), and the form message says
+// what the last check-in or opening answered.
 import { useState, type FormEvent } from "react";
 import { attempt } from "../../../lib/api/attempt";
-import { checkInAttendance, createAttendanceSession, openAttendanceSession, rotateAttendanceCode } from "../../../lib/api/attendance";
+import { checkInAttendance, createAttendanceSession, openAttendanceSession, resetAttendanceCode, rotateAttendanceCode } from "../../../lib/api/attendance";
 import { friendlyError } from "../../../lib/errors";
+import { checkInMessage } from "../display";
 import { useToast } from "../../../components/ui/toast";
 import type { GroupOption } from "../../../lib/db";
 import type { AttendanceTab } from "../model";
@@ -30,34 +32,24 @@ export function useLiveCheckIn({ groups, load, rereadRoster, setTab, exclusive }
     event.preventDefault();
     await exclusive(async () => {
       setFeedback("");
-      const { error } = await attempt(() => checkInAttendance(checkInCode.replace(/\s/g, "").toUpperCase()));
+      const { data: result, error } = await attempt(() => checkInAttendance(checkInCode.replace(/\s/g, "")));
       if (error) setFeedback(error.message);
-      else { setFeedback("You are checked in. Your attendance is confirmed."); setCheckInCode(""); notify("Attendance confirmed"); load(); }
+      else if (!result) return;
+      else if (!result.ok) setFeedback(checkInMessage(result, "typed"));
+      else { setFeedback(checkInMessage(result)); setCheckInCode(""); notify("Attendance confirmed"); load(); }
     }, "check-in");
   }
 
   // Opens check-in for a meeting; returns whether it opened.
   async function openCheckIn(sessionId: number, duration: number) {
     setFeedback("");
-    const { data: opened, error } = await attempt(() => openAttendanceSession(sessionId, duration));
+    const { error } = await attempt(() => openAttendanceSession(sessionId, duration));
     if (error) {
       const message = `Could not open check-in: ${error.message}`;
       setFeedback(message);
       notify(message, "error");
       return;
     }
-    const result = Array.isArray(opened) ? opened[0] : opened;
-    // `code` is not a column the function returns (none of the migrations ever returned it): an old fallback that never fires. The cast keeps it.
-    const code = result?.check_in_code || (result as { code?: string } | undefined)?.code || "";
-    if (!code) {
-      const message = "Check-in opened, but no sign-in code was returned. Refresh and try again.";
-      setFeedback(message);
-      notify(message, "error");
-      rereadRoster();
-      await load();
-      return;
-    }
-    setLive({ sessionId, code });
     setTab("meetings");
     // Opening adds every participant to the meeting. If it is on screen as a
     // draft its roster is empty and nothing else would refresh it.
@@ -92,6 +84,15 @@ export function useLiveCheckIn({ groups, load, rereadRoster, setTab, exclusive }
     await exclusive(() => openCheckIn(sessionId, 60), `open:${sessionId}`);
   }
 
+  // Replaces the secret of a rotating meeting. Every screen showing the old one fetches the new one at its next pulse.
+  async function resetCode(sessionId: number) {
+    await exclusive(async () => {
+      const { error } = await attempt(() => resetAttendanceCode(sessionId));
+      if (error) notify(friendlyError(error, "The code could not be reset."), "error");
+      else { notify("The code was reset. Screens showing the old one will update."); load(true); }
+    }, "reset");
+  }
+
   async function rotateCode(sessionId: number) {
     await exclusive(async () => {
       const { data: rotated, error } = await attempt(() => rotateAttendanceCode(sessionId));
@@ -111,5 +112,5 @@ export function useLiveCheckIn({ groups, load, rereadRoster, setTab, exclusive }
     setLive(null);
   }
 
-  return { showNewSession, setShowNewSession, checkInCode, setCheckInCode, liveCodeFor, clearLiveCode, feedback, checkIn, openAttendance, createSession, rotateCode, resetLive };
+  return { showNewSession, setShowNewSession, checkInCode, setCheckInCode, liveCodeFor, clearLiveCode, feedback, checkIn, openAttendance, createSession, rotateCode, resetCode, resetLive };
 }

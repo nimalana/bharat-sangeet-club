@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { describe, expect, it } from "vitest";
 import { AttendancePage } from "../../features/attendance/components/attendance-page";
 import { setCacheOwner } from "../../lib/cache";
-import { notifySpy, userOf } from "../support/helpers";
+import { CHECKED_IN, notifySpy, userOf } from "../support/helpers";
 import { deferred, fail, fake, ok, type Call } from "../support/fake-supabase";
 
 const session = (id: number, over: Record<string, unknown> = {}) => ({
@@ -51,12 +51,12 @@ const confirmIn = (button: string) => fireEvent.click(within(dialog()).getByRole
 describe("a member checks in", () => {
   it("a check-in that works empties the box, says so in the success style, and reads the overview again", async () => {
     scriptOverview({ sessions: [session(1)] });
-    fake.rpc("check_in_attendance").reply(ok(null));
+    fake.rpc("check_in_attendance_v2").reply(ok(CHECKED_IN));
     renderAttendance({ role: "member" });
     const input = (await screen.findByLabelText("Attendance code")) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "123456" } });
     fireEvent.submit(input.closest("form")!);
-    const message = await screen.findByText("You are checked in. Your attendance is confirmed.");
+    const message = await screen.findByText("Attendance confirmed for General Body Meeting. On time.");
     expect(message).toHaveClass("attendance-feedback", "success");
     expect(message).toHaveAttribute("role", "status");
     expect(input.value).toBe("");
@@ -65,7 +65,7 @@ describe("a member checks in", () => {
 
   it("a refusal keeps what was typed, shows the database's sentence in the error style, and reads nothing again", async () => {
     scriptOverview({ sessions: [session(1)] });
-    fake.rpc("check_in_attendance").reply(fail("That code has expired"));
+    fake.rpc("check_in_attendance_v2").reply(fail("That code has expired"));
     const { notify } = renderAttendance({ role: "member" });
     const input = (await screen.findByLabelText("Attendance code")) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "123456" } });
@@ -79,7 +79,7 @@ describe("a member checks in", () => {
   it("a new check-in starts without the last message, and a new audience or term forgets it", async () => {
     const slow = deferred();
     scriptOverview({ sessions: [session(1)] });
-    fake.rpc("check_in_attendance").replyOnce(fail("That code has expired")).reply(slow.reply);
+    fake.rpc("check_in_attendance_v2").replyOnce(fail("That code has expired")).reply(slow.reply);
     renderAttendance({ role: "member" });
     const input = (await screen.findByLabelText("Attendance code")) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "123456" } });
@@ -87,7 +87,7 @@ describe("a member checks in", () => {
     await screen.findByText("That code has expired");
     // The next check-in clears it at once, while the answer is still on the way.
     fireEvent.submit(input.closest("form")!);
-    await waitFor(() => expect(fake.rpc("check_in_attendance").count).toBe(2));
+    await waitFor(() => expect(fake.rpc("check_in_attendance_v2").count).toBe(2));
     expect(screen.queryByText("That code has expired")).not.toBeInTheDocument();
     await act(async () => { slow.resolve(fail("That code has expired")); });
     await screen.findByText("That code has expired");
@@ -113,7 +113,7 @@ describe("opening check-in on a meeting that has not opened", () => {
   }
 
   it("a refusal is said on the check-in card and as an error, with the database's sentence after 'Could not open check-in:'", async () => {
-    fake.rpc("open_attendance_session").reply(fail("Check-in cannot open before the meeting"));
+    fake.rpc("open_attendance_session_v2").reply(fail("Check-in cannot open before the meeting"));
     const { notify } = await onDraftMeeting();
     fireEvent.click(screen.getByRole("button", { name: "Open check-in" }));
     const text = "Could not open check-in: Check-in cannot open before the meeting";
@@ -124,21 +124,12 @@ describe("opening check-in on a meeting that has not opened", () => {
     expect(overviewCalls()).toHaveLength(1);
   });
 
-  it("an answer with no code says so on the card, and the overview and the roster are read again", async () => {
-    fake.rpc("open_attendance_session").reply(ok([{}]));
-    await onDraftMeeting();
-    fireEvent.click(screen.getByRole("button", { name: "Open check-in" }));
-    expect(await screen.findByText("Check-in opened, but no sign-in code was returned. Refresh and try again.", { selector: "p.attendance-feedback" })).toBeInTheDocument();
-    await waitFor(() => expect(overviewCalls()).toHaveLength(2));
-    expect(rosterCalls()).toHaveLength(2);
-  });
-
   it("an answer with a code is opened for an hour, and the overview is read again", async () => {
-    fake.rpc("open_attendance_session").reply(ok([{ check_in_code: "123456" }]));
+    fake.rpc("open_attendance_session_v2").reply(ok([{ check_in_code: "123456" }]));
     await onDraftMeeting();
     fireEvent.click(screen.getByRole("button", { name: "Open check-in" }));
     await waitFor(() => expect(overviewCalls()).toHaveLength(2));
-    expect(fake.rpc("open_attendance_session").calls[0].payload).toEqual({ p_session_id: 5, p_duration_minutes: 60 });
+    expect(fake.rpc("open_attendance_session_v2").calls[0].payload).toEqual({ p_session_id: 5, p_duration_minutes: 60 });
   });
 });
 
@@ -149,9 +140,9 @@ describe("creating a meeting", () => {
   }
 
   it("with check-in opened at once, the form closes, the Meetings tab shows, and the toasts come in that order", async () => {
-    scriptOverview({ sessions: [session(9, { status: "open", live: live(0) })] });
+    scriptOverview({ sessions: [session(9, { status: "open", live: live(0), code_mode: "rotating" })] });
     fake.rpc("create_attendance_session").reply(ok([{ id: 9 }]));
-    fake.rpc("open_attendance_session").reply(ok([{ check_in_code: "654321" }]));
+    fake.rpc("open_attendance_session_v2").reply(ok([{ session_id: 9, closes_at: "2026-10-01T23:00:00Z", eligible_count: 4 }]));
     fake.rpc("get_attendance_roster").reply(ok(roster(9)));
     const { notify } = renderAttendance();
     fireEvent.submit(await openForm());
@@ -159,8 +150,7 @@ describe("creating a meeting", () => {
     expect(notify.messages()).toEqual(["Check-in is open", "Meeting created"]);
     expect(screen.queryByRole("button", { name: "Create meeting" })).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Meetings" })).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByText("654321")).toBeInTheDocument();
-    expect(screen.getByText("Share this with members")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Show check-in" })).toBeInTheDocument();
   });
 
   it("without it, the form closes and the overview is read again; nothing is opened", async () => {
@@ -173,7 +163,7 @@ describe("creating a meeting", () => {
     await waitFor(() => expect(notify.find("Meeting created")).toBeTruthy());
     expect(screen.queryByRole("button", { name: "Create meeting" })).not.toBeInTheDocument();
     await waitFor(() => expect(overviewCalls()).toHaveLength(2));
-    expect(fake.rpc("open_attendance_session").count).toBe(0);
+    expect(fake.rpc("open_attendance_session_v2").count).toBe(0);
     expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
   });
 
@@ -184,14 +174,14 @@ describe("creating a meeting", () => {
     fireEvent.submit(await openForm());
     await waitFor(() => expect(notify.find("The meeting could not be created.").tone).toBe("error"));
     expect(screen.getByRole("button", { name: "Create meeting" })).toBeInTheDocument();
-    expect(fake.rpc("open_attendance_session").count).toBe(0);
+    expect(fake.rpc("open_attendance_session_v2").count).toBe(0);
     expect(overviewCalls()).toHaveLength(1);
   });
 
   it("when the meeting is created but check-in cannot open, the person is told both, and the form closes", async () => {
     scriptOverview({ sessions: [] });
     fake.rpc("create_attendance_session").reply(ok([{ id: 9 }]));
-    fake.rpc("open_attendance_session").reply(fail("Check-in cannot open yet"));
+    fake.rpc("open_attendance_session_v2").reply(fail("Check-in cannot open yet"));
     const { notify } = renderAttendance();
     fireEvent.submit(await openForm());
     await waitFor(() => expect(notify.find("Meeting created")).toBeTruthy());

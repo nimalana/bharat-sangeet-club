@@ -37,3 +37,25 @@ export function localDateTime() {
   const date = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
   return date.toISOString().slice(0, 16);
 }
+
+// ---------------------------------------------------------------- check-in answers
+
+const minutesText = (minutes: number) => `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+
+/** What a check-in answered, as a sentence: "On time" or "Late by 7 minutes", or why it failed. `via` is how the code arrived: the QR link or typed. */
+export function checkInMessage(
+  result: { ok: true; title: string; status: string; minutes_late: number | null } | { ok: false; reason: string; retry_after_seconds?: number },
+  via: "link" | "typed" = "typed",
+): string {
+  if (result.ok) {
+    const minutes = result.minutes_late ?? 0;
+    const when = result.status === "tardy" && minutes > 0 ? `Late by ${minutesText(minutes)}` : "On time";
+    return `Attendance confirmed for ${result.title}. ${when}.`;
+  }
+  if (result.reason === "throttled") {
+    const wait = Math.max(1, Math.ceil((result.retry_after_seconds ?? 60) / 60));
+    return `Too many wrong codes. Try again in ${minutesText(wait)} or ask an officer.`;
+  }
+  if (result.reason === "invalid") return via === "link" ? "That code has expired. Scan the screen again." : "That code did not work. Check the digits on the screen, or scan it again.";
+  return "Check-in did not go through. Ask an officer.";
+}

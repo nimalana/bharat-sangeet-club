@@ -8,7 +8,7 @@ import { AttendancePage } from "../../features/attendance/components/attendance-
 import type { ClubRole } from "../../features/attendance/model";
 import { setCacheOwner } from "../../lib/cache";
 import { focusedName, keyboardUser } from "../support/keyboard";
-import { notifySpy, userOf } from "../support/helpers";
+import { CHECKED_IN, notifySpy, userOf } from "../support/helpers";
 import { fake, fail, ok, type Call } from "../support/fake-supabase";
 
 const session = (id: number) => ({
@@ -41,7 +41,7 @@ function screenName(element: Element) {
 
 describe("a member checks in with the keyboard alone", () => {
   it("reaches the code box by Tab, types, tabs to the button, presses Enter, and hears the answer", async () => {
-    fake.rpc("check_in_attendance").reply(ok(null));
+    fake.rpc("check_in_attendance_v2").reply(ok(CHECKED_IN));
     renderAsMember();
     const user = keyboardUser();
     await screen.findByLabelText("Attendance code");
@@ -53,10 +53,10 @@ describe("a member checks in with the keyboard alone", () => {
     expect(focusedName()).toBe("Check in");
     await user.keyboard("{Enter}");
     // One request, with the code as typed.
-    await waitFor(() => expect(fake.rpc("check_in_attendance").count).toBe(1));
-    expect(fake.rpc("check_in_attendance").calls[0].payload).toEqual({ p_code: "123456" });
+    await waitFor(() => expect(fake.rpc("check_in_attendance_v2").count).toBe(1));
+    expect(fake.rpc("check_in_attendance_v2").calls[0].payload).toEqual({ p_code: "123456" });
     // The answer is in the live region (which was in the page before it had anything to say) ...
-    const status = await screen.findByText("You are checked in. Your attendance is confirmed.");
+    const status = await screen.findByText("Attendance confirmed for General Body Meeting. On time.");
     expect(status).toHaveAttribute("role", "status");
     expect(status).toHaveAttribute("id", "attendance-code-result");
     // ... and the focus is still on the card, not dropped back to the top of the page.
@@ -66,7 +66,7 @@ describe("a member checks in with the keyboard alone", () => {
   });
 
   it("a refused code is announced, the box is marked, and the same keys fix and send it again", async () => {
-    fake.rpc("check_in_attendance").replyOnce(fail("That code has expired")).reply(ok(null));
+    fake.rpc("check_in_attendance_v2").replyOnce(fail("That code has expired")).reply(ok(CHECKED_IN));
     renderAsMember();
     const user = keyboardUser();
     await screen.findByLabelText("Attendance code");
@@ -83,8 +83,8 @@ describe("a member checks in with the keyboard alone", () => {
     input.focus();
     await user.clear(input);
     await user.keyboard("222222{Enter}");
-    expect(await screen.findByText("You are checked in. Your attendance is confirmed.")).toBeInTheDocument();
-    expect(fake.rpc("check_in_attendance").calls.map((call) => call.payload)).toEqual([{ p_code: "111111" }, { p_code: "222222" }]);
+    expect(await screen.findByText("Attendance confirmed for General Body Meeting. On time.")).toBeInTheDocument();
+    expect(fake.rpc("check_in_attendance_v2").calls.map((call) => call.payload)).toEqual([{ p_code: "111111" }, { p_code: "222222" }]);
     expect(input).not.toHaveAttribute("aria-invalid");
   });
 });

@@ -184,12 +184,12 @@ describe("the new meeting dialog", () => {
     fake.rpc("create_attendance_session").reply(fail("Meetings cannot start in the past"));
     await open();
     fireEvent.change(within(dialog()).getByLabelText("Meeting date and time"), { target: { value: "2026-12-01T18:30" } });
-    fireEvent.change(within(dialog()).getByLabelText("Code duration"), { target: { value: "30" } });
+    fireEvent.change(within(dialog()).getByLabelText("Check-in open for"), { target: { value: "30" } });
     fireEvent.submit(within(dialog()).getByRole("button", { name: "Create meeting" }).closest("form")!);
     await waitFor(() => expect(fake.rpc("create_attendance_session").count).toBe(1));
     await waitFor(() => expect(within(dialog()).getByRole("button", { name: "Create meeting" })).toBeEnabled());
     expect(within(dialog()).getByLabelText("Meeting date and time")).toHaveValue("2026-12-01T18:30");
-    expect(within(dialog()).getByLabelText("Code duration")).toHaveValue("30");
+    expect(within(dialog()).getByLabelText("Check-in open for")).toHaveValue("30");
   });
 });
 

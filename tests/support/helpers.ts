@@ -19,3 +19,6 @@ export async function advance(ms: number) {
 export async function flush() {
   await act(async () => { await Promise.resolve(); await Promise.resolve(); });
 }
+
+/** What check_in_attendance_v2 answers for a code that worked, on time. */
+export const CHECKED_IN = { ok: true, session_id: 1, title: "General Body Meeting", status: "present", minutes_late: 0 };
