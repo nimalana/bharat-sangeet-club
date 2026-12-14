@@ -136,6 +136,7 @@ declare
   -- here and cannot take a generic row makes this test fail, naming it: add its values here.
   overrides jsonb := jsonb_build_object(
     'admin_audit_log',       '{"action": "role_changed"}'::jsonb,
+    'attendance_session_events', '{"action": "created"}'::jsonb,
     'attendance_sessions',   '{"scope": "club"}'::jsonb,
     'recording_notes',       '{"note_type": "text"}'::jsonb,
     'resource_links',        '{"url": "https://example.org/sample"}'::jsonb,

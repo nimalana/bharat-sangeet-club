@@ -37,6 +37,52 @@ export async function getAttendancePulse(view: AttendanceViewArgs): Promise<RpcR
   return must(await client.rpc("get_attendance_pulse", view));
 }
 
+/** @public No screen calls this yet: the History tab is a later chunk of the attendance plan (knip would otherwise report it).
+ * One line of the attendance history: a change of a mark (`kind: "mark"`) or something that happened to a meeting (`kind: "event"`). */
+export type AttendanceAuditRow = {
+  kind: "mark" | "event";
+  id: number;
+  at: string;
+  actor_id: string | null;
+  actor_name: string | null;
+  session_id: number | null;
+  session_title: string | null;
+  // mark rows
+  cause?: string | null;
+  member_id?: string | null;
+  member_name?: string | null;
+  previous_status?: AttendanceStatus | null;
+  new_status?: AttendanceStatus | null;
+  previous_minutes_late?: number | null;
+  new_minutes_late?: number | null;
+  previous_units?: number | null;
+  new_units?: number | null;
+  previous_source?: string | null;
+  source?: string | null;
+  previous_note?: string | null;
+  note?: string | null;
+  // event rows: created, edited, renamed, opened, code_reset, display_opened, closed, auto_closed, canceled, voided, deleted
+  action?: string;
+  detail?: Record<string, unknown>;
+};
+
+/** @public `nextBefore` goes back in as `before` for "Load more"; it is null when nothing older is left. */
+export type AttendanceAuditPage = { rows: AttendanceAuditRow[]; nextBefore: string | null };
+
+/** @public The attendance history, newest first, for executives: mark changes and meeting events, optionally for one meeting or one member. */
+export async function listAttendanceAudit(filter: { sessionId?: number; memberId?: string; before?: string; limit?: number } = {}): Promise<AttendanceAuditPage> {
+  const client = db();
+  const data = must(
+    await client.rpc("list_attendance_audit", {
+      p_session_id: filter.sessionId,
+      p_member_id: filter.memberId,
+      p_before: filter.before,
+      p_limit: filter.limit,
+    }),
+  ) as { rows?: AttendanceAuditRow[]; next_before?: string | null } | null;
+  return { rows: data?.rows ?? [], nextBefore: data?.next_before ?? null };
+}
+
 /** One member's marks on some meetings and their eligibility for a term, for an executive's summary of that member. */
 export type MemberAttendance = {
   records: Array<Pick<Tables<"attendance_records">, "session_id" | "status" | "minutes_late" | "unexcused_units" | "marked_at">>;

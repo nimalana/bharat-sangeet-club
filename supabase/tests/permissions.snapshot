@@ -8,6 +8,7 @@ attendance_excuses  authenticated  SELECT
 attendance_record_audit  authenticated  SELECT
 attendance_records  authenticated  SELECT
 attendance_remediations  authenticated  SELECT
+attendance_session_events  authenticated  SELECT
 attendance_session_participants  authenticated  SELECT
 attendance_sessions  authenticated  SELECT
 attendance_settings  authenticated  SELECT
@@ -125,6 +126,12 @@ public.attendance_remediations  [Executives update attendance remediation]  UPDA
     check: ( SELECT private.is_executive() AS is_executive)
 public.attendance_remediations  [Members view own attendance remediation]  SELECT  to authenticated
     using: (( SELECT private.is_executive() AS is_executive) OR ((member_id = ( SELECT auth.uid() AS uid)) AND (session_id = ANY (( SELECT private.my_attendance_session_ids() AS my_attendance_session_ids)::bigint[]))))
+    check: -
+public.attendance_session_events  [Active members only]  ALL  RESTRICTIVE  to authenticated
+    using: ( SELECT private.is_active_member() AS is_active_member)
+    check: ( SELECT private.is_active_member() AS is_active_member)
+public.attendance_session_events  [Executives read attendance session events]  SELECT  to authenticated
+    using: ( SELECT private.is_executive() AS is_executive)
     check: -
 public.attendance_session_participants  [Active members only]  ALL  RESTRICTIVE  to authenticated
     using: ( SELECT private.is_active_member() AS is_active_member)
@@ -426,6 +433,7 @@ public.get_attendance_roster(p_session_id bigint)  invoker
 public.get_attendance_workspace(p_scope text, p_subgroup_id bigint, p_since timestamp with time zone)  invoker
 public.get_portal_bootstrap()  invoker
 public.leave_subgroup(p_subgroup_id bigint)  definer
+public.list_attendance_audit(p_session_id bigint, p_member_id uuid, p_before timestamp with time zone, p_limit integer)  invoker
 public.list_content_audit(p_limit integer, p_before bigint, p_entity_type text)  invoker
 public.list_pending_members()  invoker
 public.list_resource_tree_files(p_resource_id bigint)  definer
