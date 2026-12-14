@@ -664,21 +664,33 @@ export type Database = {
       attendance_settings: {
         Row: {
           critical_absences: number
+          excuse_deadline_days: number
+          free_tardies: number
+          grace_minutes: number
           id: boolean
+          long_tardy_minutes: number
           updated_at: string
           updated_by: string | null
           warning_absences: number
         }
         Insert: {
           critical_absences?: number
+          excuse_deadline_days?: number
+          free_tardies?: number
+          grace_minutes?: number
           id?: boolean
+          long_tardy_minutes?: number
           updated_at?: string
           updated_by?: string | null
           warning_absences?: number
         }
         Update: {
           critical_absences?: number
+          excuse_deadline_days?: number
+          free_tardies?: number
+          grace_minutes?: number
           id?: boolean
+          long_tardy_minutes?: number
           updated_at?: string
           updated_by?: string | null
           warning_absences?: number
@@ -2075,6 +2087,31 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_attendance_rules: {
+        Args: {
+          p_deadline_days: number
+          p_free_tardies: number
+          p_grace: number
+          p_long_tardy: number
+        }
+        Returns: {
+          critical_absences: number
+          excuse_deadline_days: number
+          free_tardies: number
+          grace_minutes: number
+          id: boolean
+          long_tardy_minutes: number
+          updated_at: string
+          updated_by: string | null
+          warning_absences: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "attendance_settings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       set_attendance_status: {
         Args: {
           p_member_id: string
@@ -2106,7 +2143,11 @@ export type Database = {
         Args: { p_critical: number; p_warning: number }
         Returns: {
           critical_absences: number
+          excuse_deadline_days: number
+          free_tardies: number
+          grace_minutes: number
           id: boolean
+          long_tardy_minutes: number
           updated_at: string
           updated_by: string | null
           warning_absences: number
