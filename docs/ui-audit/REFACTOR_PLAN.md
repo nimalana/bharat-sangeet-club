@@ -1,8 +1,9 @@
 # UI refactor plan
 
-Status: draft 1, 15 Dec 2026, against `dev` at `47e9e24`. Built from a read of the code (every stylesheet, every component in
-`components/ui` and `features/*/components`, the old screenshot baseline). The browser audit run from `TESTING_PLAN.md` will add evidence
-and may move items between priorities; it will not change the shape of the plan. Nothing in the app is changed by this document.
+Status: draft 2, 15 Dec 2026, against `dev` at `47e9e24`. Built from a read of the code (every stylesheet, every component in
+`components/ui` and `features/*/components`) and from the browser audit run from `TESTING_PLAN.md`: 38 issues (4 S1, 11 S2, 18 S3,
+5 S4), logged in `/mnt/project-files/ui-audit/ISSUES.md` with screenshots. Every issue is mapped to a work item in section 3.1. Nothing
+in the app is changed by this document.
 
 Contents: 1 Summary · 2 Why the UI looks the way it does · 3 Issue groups and priorities · 4 The design system · 5 Shared components
 and their contracts · 6 Working with 21st.dev · 7 Roadmap · 8 The 75 / 25 split · 9 Definition of done · 10 Risks · Appendices
@@ -19,7 +20,7 @@ almost every visible problem:
    sets. That is where the double borders around the dropdowns and search boxes come from, and why checkboxes look bloated.
 2. **There are no shared form controls.** 32 native `<select>`s, 48 raw `<input>`s (checkboxes, radios, files and date pickers among
    them) and 7 raw `<textarea>`s, each styled by its area. There is no `Select`, `Checkbox`, `Field`, `DatePicker` or file picker.
-3. **Every area built its own version of the same thing.** 5 tab bars, 7 empty states, 2 dialog styles, 3 button styles, 2 page header
+3. **Every area built its own version of the same thing.** 5 tab bars, 7 empty states, 5 dialog looks, 3 button families (40 distinct button looks on screen), 2 page header
    patterns, 3 dropdown menus, and a hand-made row layout for every list.
 4. **There are no scales.** 169 hex colours, 21 breakpoints, about 30 font sizes in 3 font families, spacing picked by hand per rule,
    and two layers that share a `z-index`.
@@ -27,6 +28,13 @@ almost every visible problem:
 The fix, in order: make the cascade predictable and put one set of tokens under everything (Phase 0); build the missing shared components
 with a fixed API (Phase 1); move every screen onto them (Phase 2); redesign the screens that need more than a swap, with 21st.dev
 (Phase 3); then lock it in with checks so it cannot drift back (Phase 4).
+
+**Fix first, before the refactor:** four bugs stop people from doing things today, and the redesign of those screens is weeks away, so
+they get small in-place fixes in the first days (item A-00): the landing and sign-in pages are blank white between 801 and 900 px wide
+(UI-PUB-001); toolbars push Calendar's "Add important date" and Members' controls off screen between 600 and 760 px (UI-GLOBAL-001);
+the Check in button is cut off between 821 and 900 px (UI-ATT-001); the admin member list breaks names one letter per line between
+1024 and 1180 px (UI-ADM-001). The first two, and the broken sidebar at the same widths (UI-SHELL-001), all come from one global rule,
+`nav { position: fixed }` at `styles/shared.css:43`.
 
 The work is split about **75 % Nimalan / 25 % Aditya** (section 8). Nimalan takes everything that benefits from 21st.dev generation: the
 new interactive components and the screen redesigns. Aditya takes the foundation, the CSS cleanup and the mechanical swaps. Aditya's
@@ -46,33 +54,80 @@ made consistent, not restyled.
 | R2 | **Redesigns layered, never removed.** The shell has three generations of the top bar and sidebar in one file; `:root` is declared twice; the old maroon theme's warm greys and Georgia serif survive next to the new Carolina, Barlow and Inter. | `features/shell/shell.css` (topbar, then portal navigation, then the 238 px sidebar), `app/globals.css` and `styles/shared.css` (`:root`), 56 Georgia rules, `#655d56`, `#746b64`, `#817870`, `#80685f`, `#7b7066`; `styles/late.css` (49 rules that exist only to win ties) | Mixed fonts on one screen, brownish greys next to slate greys, rules nobody can change safely |
 | R3 | **No shared form controls.** | 32 `select`, 48 `input`, 7 `textarea` outside `components/ui`; only `Input` and `Textarea` exist, used in 11 files | OS-default dropdowns and date pickers, "No file chosen" file inputs, labels and fields laid out differently in every dialog |
 | R4 | **Three styling systems.** Global class CSS (most screens), a CSS module with its own token set (`--resource-*` in `features/resources/components/resources.module.css`), and Tailwind with hard-coded hex values (newer dialogs: `text-[#4c5f6b]` 21 times) | as listed | The same blue, border and grey written three ways; fixes in one system do not reach the others |
-| R5 | **Per-area copies of shared patterns.** | Tabs: `attendance-tabs.tsx`, `recordings/tab-list.tsx`, `group-tabs.tsx`, resources `ResourceTabs` (`aria-pressed` buttons in a `<nav>`), studio mode tabs. Empty states: 7 class families. Dialogs: `.modal` look vs `FormDialog`/`ConfirmDialog` look. Buttons: `Button`, legacy `.primary/.secondary`, resources module buttons. Menus: page menu, account menu, resource composer menu. Headers: `PageTitle` (6 screens) vs hand-made `<h1>` (5). | Screens that feel like different products; every fix done five times |
+| R5 | **Per-area copies of shared patterns.** | Tabs: `attendance-tabs.tsx`, `recordings/tab-list.tsx`, `group-tabs.tsx`, resources `ResourceTabs` (`aria-pressed` buttons in a `<nav>`), studio mode tabs. Empty states: 7 class families. Dialogs: five looks (legacy `.modal`, `FormDialog`/`ConfirmDialog`, the Resources side panel, the Georgia attendance thresholds dialog, the recording studio). Buttons: `Button`, legacy `.primary/.secondary`, resources module buttons. Menus: page menu, account menu, resource composer menu. Headers: `PageTitle` (6 screens) vs hand-made `<h1>` (5). | Screens that feel like different products; every fix done five times |
 | R6 | **No scales.** | 169 distinct hex colours, 21 `@media` widths (430 to 1180 px), about 30 font sizes, an 8 px label (`styles/late.css:92`), fixed-pixel grid columns in every list, negative margins to pull text up, toast and dialog both at `z-index: 60` | Uneven spacing, near-miss alignment, rows that cramp between 820 and 1180 px, a toast that can sit under a dialog |
 
 ---
 
 ## 3. Issue groups and priorities
 
-P0 is foundation (everything else depends on it), P1 is what a member notices on every visit, P2 is consistency, P3 is polish. "Item"
-points to the work item in section 8 that fixes it. The browser audit will attach screenshots and exact counts; rows marked "verify" are
-code findings it must confirm (hypothesis ids from `TESTING_PLAN.md`).
+P0 is foundation and the four blockers, P1 is what a member notices on every visit, P2 is consistency, P3 is polish. "Item" points to
+the work item in section 8. Issue ids are rows of the audit log (`ISSUES.md`); "H" ids are the code hypotheses of `TESTING_PLAN.md`.
 
-| Pri | Group | What is wrong (examples) | Fix | Item |
+| Pri | Group | What is wrong (audit evidence) | Fix | Item |
 |---|---|---|---|---|
-| P0 | Cascade and global overrides (R1) | `styles/shared.css:92,105`; `.eyebrow{display:none!important}` hiding markup that is still rendered in 20+ places; duplicate `:root`; a dead carolina focus ring in `app/globals.css`; `nav{position:fixed;bottom:0}` under 900 px for every `<nav>` (`styles/shared.css:43`) | Layer the legacy CSS under the utilities, remove the `!important` element rules, delete the dead rules and the markup they hid | A-02 |
-| P0 | Tokens (R6) | 169 colours, 21 breakpoints, 3 fonts, no spacing or z-index scale | One token file, mapped into Tailwind's theme (section 4) | A-01 |
-| P1 | Raw dropdowns (R3) | 32 native `select` (Appendix A), 5 inline-in-a-row (`session-roster.tsx:37`, `roster-list.tsx:17`, `admin-members-panel.tsx:51` role change that applies at once with no confirm) | `Select` (v1 styled, v2 custom listbox), `Combobox` for long lists, `SegmentedControl` or `Menu` where a select is the wrong control | A-04, N-02, N-03, N-07, A-06 |
-| P1 | Raw checkboxes, radios, file and date inputs (R1, R3) | 7 checkboxes and 2 radios hit by the global input rule (H2); 5 `type=file`; 5 `date`/`datetime-local` | `Checkbox`, `RadioGroup`, `FileDrop`, `DateField` | A-03, N-05, N-06, A-06 |
-| P1 | Double borders and boxed inputs (R1) | Resources search and both dropdowns (visible in the old baseline), Attendance and Calendar scope pickers, Members search (H1) | Falls out of A-02; then `SearchField` and `ScopePicker` | A-02, N-10 |
-| P1 | Overlap and clipping (verify) | Absolutely positioned buttons over calendar events and agenda rows (`calendar.css:25,62`), resources `.manageButton`, announcement pin (`announcements.css:15`); toast vs dialog stacking (H7); sidebar `100vh` with an upward account menu (H14); "Mark complete" crowding text in attendance follow-ups (H15) | z-index scale; rows that reserve space for their actions (`DataRow`); fix per audit row | A-09, N-11, N-15 |
-| P1 | Responsive breakage (verify) | Fixed-pixel grid columns in attendance, admin, groups, recordings, resources rows (H9); calendar `min-width:720px` (H10); 21 breakpoints that disagree about when the layout changes | 4 breakpoints; `DataRow` collapses to a card under `md`; calendar becomes an agenda on phones | A-09, N-11, N-16, screen items |
-| P2 | Two dialog languages | `.modal` (condensed uppercase 40 px title, uppercase labels, full-width submit, 500 px, 38 px padding) vs `FormDialog`/`ConfirmDialog` (24 px Inter title, sentence-case labels, right-aligned buttons, 460 to 900 px) | `Dialog` sizes and `DialogHeader`/`DialogBody`/`DialogFooter`; every dialog on them | A-05, A-06, N-13 |
-| P2 | Typography | Georgia in menus, stats, empty states, attendance; three display sizes for page titles; `font: 700 12px Arial` in the page menu | Two families (Barlow Condensed for display, Inter for everything else) and one type scale | A-08 |
-| P2 | Colour | ~20 slate greys that should be 2, warm leftovers, status colours defined twice (`.attendance-status` has two blocks that disagree), `--maroon` that is navy | Colour and status tokens | A-08, N-08 |
-| P2 | Duplicate components | 5 tab bars, 7 empty states, 3 button styles, 3 menus, 2 header patterns (R5) | One of each | N-14, N-12, A-07, N-04, N-09 |
-| P2 | Spacing and alignment | Negative margins (`groups.css:25`, `members.css:3`, `attendance.css:95,163`), ad-hoc paddings, uneven gaps between fields | Spacing tokens; `Field` stacks; `PageHeader` owns the space under a title | A-09, A-03, N-09 |
-| P3 | Icons | 20 text glyphs (`×`, `→`, `←`, `⌄`, `✓`) next to the resources SVG set | `lucide-react` everywhere | A-07 |
-| P3 | Small things | 8 px label in scope pickers; `Input` placeholder `#7b8993` at 3.4:1 (the global rule happens to win with `#65757e`); hover colours that differ per button family | Tokens and the shared components | A-08, A-07 |
+| P0 | Blockers | Blank landing and sign-in at 801 to 900 px (UI-PUB-001); toolbars off screen at 600 to 760 px (UI-GLOBAL-001); Check in cut off at 821 to 900 px (UI-ATT-001); admin member list one letter per line at 1024 to 1180 px (UI-ADM-001) | Small in-place fixes now; the components replace them later | A-00 |
+| P0 | Cascade and global overrides (R1) | The global `nav` rule (`styles/shared.css:43`) behind UI-PUB-001 and UI-SHELL-001; `!important` control rule (`styles/shared.css:105`) behind the double borders (UI-GLOBAL-002) and 44 px-tall, 422 px-wide checkboxes (UI-GLOBAL-003); `.modal` overriding `Dialog`'s own width (H4 confirmed) | Layer the legacy CSS under the utilities, remove the `!important` element rules, delete dead rules | A-00, A-02 |
+| P0 | Tokens (R6) | 40 text colours and 40 font sizes on screen; 169 hex values in CSS; 21 breakpoints; 3 font families (Inter 19,104 text nodes, Georgia 3,814, Barlow 2,211) | One token file, mapped into Tailwind's theme (section 4) | A-01 |
+| P1 | Raw dropdowns and controls (R3) | 15 distinct native controls on screen, OS arrows on every select except Resources (UI-GLOBAL-003); 8 px VIEW/TERM labels (UI-GLOBAL-004); role changes through a bare select | `Select`, `Combobox`, `SegmentedControl`, `Checkbox`, `RadioGroup`, `DateField`, `FileDrop`, `Menu` + confirm for roles | A-03, A-04, A-06, N-02, N-03, N-05, N-06, N-07 |
+| P1 | Double borders (R1) | Every search field and scope picker (UI-GLOBAL-002, UI-ADM-002) | Falls out of A-02; then `SearchField` and `ScopePicker` | A-02, N-10 |
+| P1 | Responsive breakage | Fixed-pixel grids (H9 confirmed: UI-ADM-001, UI-ATT-001, UI-ATT-002); toolbars and headers that do not wrap (UI-GLOBAL-001, UI-ATT-004, UI-HOME-001, UI-REC-002); calendar horizontal scroll was **not** found (H10 rejected) | `Toolbar` and `PageHeader` with wrapping action slots; `DataRow` stacks by container width | A-00, N-09, N-10, N-11, N-16 |
+| P1 | Overlap | Glyph buttons over calendar event chips (UI-CAL-001); Manage button laid over the resource row, which also breaks 3 smoke tests (UI-RES-002); long group names into Open (UI-GRP-001); account menu over the nav at short heights (UI-SHELL-004) | `DataRow` action slot; event chip; collision-aware `Menu` | N-04, N-16, N-21, A-09 |
+| P1 | Accessibility | Phone page-menu button has no name (UI-SHELL-002, axe critical); contrast below AA on 96 screen states (UI-GLOBAL-005); focus ring clipped in the sidebar (UI-SHELL-003); tap targets under 44 px (UI-GLOBAL-010) | Name now; `--text-subtle` that passes; sidebar padding; button and tab sizes | A-00, A-08, N-15, A-07, N-14 |
+| P2 | Five dialog looks | `.modal`, `FormDialog`, Resources side panel, Georgia thresholds dialog, studio (UI-DLG-001); close glyph over the title (UI-DLG-002) | `Dialog` sizes and `DialogHeader`/`DialogBody`/`DialogFooter`; every dialog on them | A-05, A-06, N-13 |
+| P2 | Typography | Georgia next to Barlow and Inter (UI-GLOBAL-006); 9.6 px audit metadata (UI-ADM-003); letter-spaced serif check-in code wrapping (UI-ATT-002) | Two families and one type scale; 12 px floor | A-08, A-00 |
+| P2 | Colour | ~20 slate greys, warm leftovers (UI-GLOBAL-012), status colours defined twice | Colour and status tokens | A-08, N-08 |
+| P2 | Duplicate components | 40 button looks (UI-GLOBAL-009); 4 empty-state looks and 2 error-state looks on screen (UI-GLOBAL-007, UI-GLOBAL-008); 5 tab bars; 3 menus; 2 header patterns | One of each | A-07, N-12, N-14, N-04, N-09 |
+| P2 | Spacing | Sign-in card with no padding (UI-PUB-002); a screen-high gap in Recordings (UI-REC-001); follow-up rows with no gap (UI-ATT-003); view toggle that looks like an empty field (UI-RES-001). Negative margins (H11) were **not** seen to cause overlap: cleanup only | Spacing tokens; `Card`; `DataRow`; `SegmentedControl` | N-25, N-26, A-09, N-16, N-07 |
+| P3 | Small things | 20 text glyph icons; long names that wrap seven lines in the account block (UI-SHELL-005); initials with punctuation (UI-GRP-002); toast over the page bottom on phones (UI-GLOBAL-011, H7 rejected as a blocker) | lucide icons; `AccountChip` and `Avatar`; toast placement | A-07, N-15, N-26, N-12 |
+
+### 3.1 Every audit issue and the item that fixes it
+
+An issue with two items gets a quick fix from the first and its lasting fix from the second.
+
+| Issue | Sev | What | Item |
+|---|---|---|---|
+| UI-PUB-001 | S1 | Landing and sign-in blank at 801 to 900 px (global `nav` rule) | A-00, then A-02 |
+| UI-GLOBAL-001 | S1 | Toolbars do not wrap at 600 to 760 px; Calendar and Members controls off screen | A-00, then N-10 |
+| UI-ATT-001 | S1 | Check in button and TERM picker cut off at 821 to 900 px | A-00, then N-18 |
+| UI-ADM-001 | S1 | Admin member list one letter per line at 1024 to 1180 px | A-00, then N-16, N-24 |
+| UI-SHELL-001 | S2 | Sidebar nav turns into a white spread-out box at 821 to 900 px (global `nav` rule) | A-00, then N-15 |
+| UI-PUB-002 | S2 | Sign-in card has no padding | N-26, N-25 |
+| UI-GLOBAL-002 | S2 | Double borders in search fields and dropdowns | A-02, then N-10 |
+| UI-GLOBAL-003 | S2 | Raw native dropdowns, date-time pickers, checkboxes | A-03, A-04, A-06, N-02, N-05 |
+| UI-GLOBAL-004 | S2 | 8 px scope-picker labels | A-00, then N-10 |
+| UI-SHELL-002 | S2 | Phone page-menu button without a name | A-00, then N-15 |
+| UI-GLOBAL-005 | S2 | Contrast below AA on muted text | A-08 |
+| UI-REC-001 | S2 | Screen-high gap before the club archive | A-09, then N-19 |
+| UI-GRP-001 | S2 | Long group name runs into Open | A-09, then N-16 |
+| UI-CAL-001 | S2 | Edit and delete glyphs over event chips | N-21 (A-07 swaps the glyphs) |
+| UI-ADM-002 | S2 | Admin search shrinks to a square at 821 to 1100 px | A-00, then N-10 |
+| UI-DLG-001 | S3 | Five dialog looks | A-05, A-06, N-13 |
+| UI-GLOBAL-006 | S3 | Georgia, Barlow and Inter mixed | A-08 |
+| UI-GLOBAL-007 | S3 | Two error-state looks | N-12 |
+| UI-GLOBAL-008 | S3 | Four empty-state looks | N-12 |
+| UI-GLOBAL-009 | S3 | 40 button looks | A-07 |
+| UI-SHELL-003 | S3 | Sidebar focus ring clipped | N-15 |
+| UI-GLOBAL-010 | S3 | Tap targets under 44 px | A-07, N-14 |
+| UI-ATT-002 | S3 | Live-meeting card cramped, code wraps | N-18 |
+| UI-ATT-003 | S3 | Follow-up rows crowded on phones | N-16, N-18 |
+| UI-ATT-004 | S3 | Attendance header squeezed at 768 to 1100 px | N-09 |
+| UI-RES-001 | S3 | View toggle looks like an empty field under 760 px | N-07, N-10 |
+| UI-RES-002 | S3 | Manage button laid over the row (and 3 smoke tests fail) | A-00 (test locators), then N-16 |
+| UI-REC-002 | S3 | Recordings tabs wrap, search placeholder cut | N-14, N-10 |
+| UI-MEM-001 | S3 | Emails break mid-word on member cards | A-09, then N-23 |
+| UI-CAL-002 | S3 | Calendar helper text one word per line | N-21, A-08 |
+| UI-SHELL-004 | S3 | Account menu over the nav at short heights | N-04, N-15 |
+| UI-HOME-001 | S3 | Primary buttons wrap to two lines on phones | N-09 |
+| UI-ADM-003 | S3 | 9.6 px audit metadata | A-00 |
+| UI-DLG-002 | S4 | Close glyph overlaps the title | A-05, A-06 |
+| UI-GLOBAL-011 | S4 | Toast over the page bottom on phones | A-02 (z-index), N-12 |
+| UI-GLOBAL-012 | S4 | Warm greys left from the old theme | A-08 |
+| UI-SHELL-005 | S4 | Long name grows the account block | N-15, N-26 |
+| UI-GRP-002 | S4 | Initials with punctuation | N-26 |
+
+Not covered yet: stage 4 of the testing plan (the deployed site in a real macOS browser) has not run. It can only add rows about native
+control rendering, served fonts and the Google sign-in flow; any it adds go to A-00 if S1, otherwise to the component item that owns them.
 
 ---
 
@@ -319,7 +374,7 @@ Weeks are a rough order, not a commitment; points are in section 8.
 
 | Phase | When | Goal | Exit check |
 |---|---|---|---|
-| 0 Foundation | week 1 | Tokens, dependencies, cascade layers, global overrides gone, 21st.dev set up | Screenshot compare shows only intended changes (double borders gone, checkboxes normal); `!important` count from 57 to 9 (focus ring, dialog panel, reduced motion); tokens in use by the primitives |
+| 0 Foundation | week 1 | The four blockers fixed (A-00); tokens, dependencies, cascade layers, global overrides gone, 21st.dev set up | Screenshot compare shows only intended changes (double borders gone, checkboxes normal); `!important` count from 57 to 9 (focus ring, dialog panel, reduced motion); tokens in use by the primitives |
 | 1 Shared components | weeks 1 to 3 | Every component in section 5 exists at least as v1; v2 of `Select`, `Menu`, `Tabs`, `Dialog` look | UI lab shows all of them; component tests and axe pass; bundle within budget |
 | 2 Migration | weeks 2 to 5 | No raw `select`, `input` (outside primitives), `textarea`, `.modal`, glyph icon, legacy button or local tab bar left; colours and type on tokens | `inventory.json` counts at zero for those rows; `styles/late.css` deleted |
 | 3 Screen redesigns | weeks 4 to 8 | Each screen rebuilt from the kit where a swap is not enough (dashboard, attendance, recordings, resources, calendar, groups, members, admin, public) | Audit detectors clean for the screen at every viewport; before and after screenshots in the PR |
@@ -353,6 +408,7 @@ Rules it follows:
 
 | Id | Item | Pts | Phase | Depends on |
 |---|---|---:|---|---|
+| A-00 | Audit hotfixes, first days, in place (the components replace them later): delete or scope the global `nav` rule (UI-PUB-001, UI-SHELL-001); let `.toolbar` and the attendance check-in row and title actions wrap (UI-GLOBAL-001, UI-ATT-001); give the admin member grid a usable name column and wrapping search (UI-ADM-001, UI-ADM-002); `aria-label` on the page-menu trigger (UI-SHELL-002); 12 px floor for the scope-picker labels and audit metadata (UI-GLOBAL-004, UI-ADM-003); `exact` locators in `tests/browser/support/screens.mjs` and `specs/csp.spec.mjs:245` so the smoke suite passes again (UI-RES-002 note) | 2 | 0 | none |
 | A-01 | Tokens file and `@theme` mapping (4.2, including shadcn aliases, radius 0, z-index, breakpoints); install `clsx`, `tailwind-merge`, `class-variance-authority`, `lucide-react`; new `cn()` | 2 | 0 | none |
 | A-02 | Cascade fix (4.3): remove the 48 avoidable `!important`s (and the `!text-*` modifiers in `Button`, there only to win the same fight), move area CSS into `@layer legacy`, delete dead rules and the `.eyebrow` markup, scope or delete the global `nav` rule, fix the toast/dialog z-index; prove it with `npm run test:browser:compare` | 3 | 0 | A-01 |
 | A-03 | `Field`, `Checkbox`, `RadioGroup`; `Input` and `Textarea` restyled to tokens and reading `Field` | 2 | 1 | A-01 |
@@ -361,9 +417,9 @@ Rules it follows:
 | A-06 | Migrate forms and dialogs, area by area: every raw `select`, `input`, `textarea`, checkbox and radio to `Field`/`Select`/`Input`/`Textarea`/`Checkbox`/`RadioGroup`, and every `.modal` dialog to the slots; then delete `.modal*` CSS. Date and file inputs stay native here (N-05, N-06 swap them). | 5 | 2 | A-03, A-04, A-05 |
 | A-07 | Buttons and icons: 9 legacy `.primary/.secondary` and the resources module buttons to `Button`; 20 glyphs to lucide icons in `IconButton` | 2 | 2 | A-01 |
 | A-08 | Type and colour: Georgia out, type scale in, 169 hex values to tokens (`--maroon` uses renamed), status colour duplicates merged | 2 | 2 | A-01, A-02 |
-| A-09 | Spacing, overlap and responsive fixes from the audit log, S1 and S2 first: negative margins, absolutely positioned buttons, breakpoints to 4, sidebar height. Only in areas not yet scheduled for a redesign, so no fix is thrown away. | 2 | 2 | A-02, audit log |
+| A-09 | The remaining small layout fixes in areas whose redesign is not next: Recordings section gap (UI-REC-001), long group names (UI-GRP-001), member-card emails (UI-MEM-001); breakpoints consolidated to 4 | 1 | 2 | A-02 |
 | A-10 | Lock-in: CI ratchet (grep-based, like `lint:ratchet`) for raw `select`/`input`/`textarea` outside `components/ui`, hex in `.tsx`, `!important`, Georgia; update `a11y-base.test.tsx`, `ARCHITECTURE.md` "CSS", `UI_PATTERNS.md` | 2 | 4 | A-06, A-08 |
-| | **Total** | **23** | | |
+| | **Total** | **24** | | |
 
 ### Nimalan (about 75 %)
 
@@ -381,7 +437,7 @@ Rules it follows:
 | N-10 | `Toolbar`, `SearchField`, `ScopePicker`; replace the 4 filter bars | 2 | 1 | N-02 |
 | N-11 | `DataList` / `DataRow` (responsive row, card under `md`) | 3 | 1 | N-08 |
 | N-12 | `EmptyState`, `Skeleton`, `ErrorBlock`, `Toast` restyled; move the 7 empty-state styles onto `EmptyState` | 2 | 1 | A-01 |
-| N-13 | Dialog look (refiner over A-05's slots): one title style, one footer, one close button | 1 | 1 | A-05 |
+| N-13 | Dialog look (refiner over A-05's slots): one title style, one footer, one close button for all five current looks, including the Resources side panel and the studio (UI-DLG-001) | 2 | 1 | A-05 |
 | N-14 | `Tabs` (21st.dev look, today's keyboard model and tests); replace the 5 tab bars | 3 | 1 | A-01 |
 | N-15 | App shell: sidebar, mobile top bar, page menu on `Menu`; one layout instead of three; `100dvh` | 3 | 1 | N-04 |
 | N-16 | Move the list screens onto `DataRow`: members, admin members, sign-ups, group roster, attendance meetings and roster, recordings, resources | 3 | 2 | N-11 |
@@ -393,24 +449,27 @@ Rules it follows:
 | N-22 | Redesign: Groups (list, discover, detail tabs, people, spaces) | 3 | 3 | A-06 for groups |
 | N-23 | Redesign: Members directory and profile dialogs | 2 | 3 | A-06 for members |
 | N-24 | Redesign: Admin console and Sign-up requests (role change through a `Menu` plus a confirm, as `UI_PATTERNS.md` section 3 asks) | 2 | 3 | A-06 for admin |
-| N-25 | Redesign: Public landing page and sign-in | 3 | 3 | Phase 1 |
-| | **Total** | **64** | | |
+| N-25 | Redesign: Public landing page and sign-in (sign-in card padding, UI-PUB-002) | 3 | 3 | Phase 1 |
+| N-26 | `Card`/`Panel`, `Avatar` (initials from letters only) and `AccountChip` (line clamp) (UI-PUB-002, UI-GRP-002, UI-SHELL-005) | 2 | 1 | A-01 |
+| | **Total** | **67** | | |
 
-**Overall: 87 points, Nimalan 64 (74 %), Aditya 23 (26 %).**
+**Overall: 91 points, Nimalan 67 (74 %), Aditya 24 (26 %).** The audit added the blocker fixes (A-00) and two components (N-26), made the dialog work larger (N-13), and made A-09 smaller, because most of the issues it would have handled are fixed by components.
 
-What Aditya can start on day one: A-01, then A-02 to A-05 in any order. What Nimalan can start on day one: N-01 and inspiration research
+What Aditya can start on day one: A-00 (the blockers), then A-01, then A-02 to A-05 in any order. What Nimalan can start on day one: N-01 and inspiration research
 for N-02, N-04, N-14, N-15; generation starts as soon as A-01 is merged (a day or two). The only cross-dependencies are deliberate and
 early: Nimalan's v2s build on Aditya's v1 APIs (which removes any wait for Aditya), and Nimalan's redesigns of an area start after Aditya's
 migration of that area (the pipeline in section 7).
 
 Ways to shift the balance if it is off: move N-09 or N-12 (header and feedback restyles, light generation) to Aditya for about 4 points;
-or move A-09 to Nimalan if Aditya has less time than expected.
+or move A-09 and A-10 to Nimalan (about 3 points) if Aditya has less time than expected.
 
 ---
 
 ## 9. Definition of done (every PR)
 
 - Before and after screenshots at 1280 and 390 px in the PR; for Phase 0 and 2 PRs, `npm run test:browser:compare` on the same data.
+  **The repository is public:** screenshots may show only the `[e2e]` fixture accounts and rows. Mask or crop out any real member's
+  name or email (the test project holds the club's own accounts too), and keep full sweeps in project files, not in git.
 - `npm test`, `npm run lint:ratchet`, `npm run lint:boundaries`, `npm run knip`, `npm run report:bundle` (growth written in the PR).
 - New or changed components: component test with axe and keyboard; the patterns in `docs/UI_PATTERNS.md` kept (pending buttons, forms that
   keep their values on failure, dialogs that cannot close while saving).
@@ -430,6 +489,7 @@ or move A-09 to Nimalan if Aditya has less time than expected.
 | Bundle growth | Per-PR measurement and the Phase 1 budget; date picker and file drop loaded with their dialogs |
 | Aditya and Nimalan edit the same files | The area pipeline; one area at a time per person; small PRs |
 | Fixing CSS a redesign will replace | A-09 only touches areas whose redesign is not next; S3/S4 issues in a redesign area are left to the redesign |
+| Screenshots with real member names or emails end up in the public repository | Only `[e2e]` data in committed shots (section 9); add real-account rows to the `MASKS` of `tests/browser/support/shots.mjs` |
 | A visual refresh is wanted later | Token names and component APIs stay; only token values and some Phase 3 effort change |
 
 ---
@@ -466,14 +526,25 @@ or move A-09 to Nimalan if Aditya has less time than expected.
 
 ## Appendix B: dialogs and their current look
 
-`.modal` look (title 40 px condensed uppercase, uppercase labels, full-width submit): create group, group update, add a date, event
-detail, contact / own profile / complete profile, new meeting, absence form, attendance edit dialogs (`modal attendance-modal`), member
-summary, add to archive. Tailwind look (24 px Inter title, right-aligned buttons): every `ConfirmDialog` and `FormDialog`, admin member
-editor, member access, add member, group settings, announcement editor, recording edit and notation, archive edit, resource edit, preview.
-Widths in use: 460, 500 (`.modal`), 520, 560, 700, 900 px. Target: `sm` 460 (confirmations), `md` 560 (forms), `lg` 720 (editors, preview).
+The audit found five looks (UI-DLG-001), measured at 1280 px:
+
+| Look | Where | Measured |
+|---|---|---|
+| Legacy `.modal` | create group, group update, add a date, event detail, contact / own profile / complete profile, new meeting, absence form, attendance edit dialogs, member summary, add to archive | 500 px (the panel's own `max-w-[700px]` loses to `.modal`), 38 px padding, Barlow 40 px uppercase title, uppercase labels, glyph close, full-width submit |
+| `FormDialog` / `ConfirmDialog` and Tailwind `Dialog`s | every confirm, admin member editor, member access, add member, group settings, announcement editor, recording edit and notation, archive edit, resource edit, preview | 460 to 900 px, 36 px padding, Inter 24 px title, Cancel and Save on the right |
+| Resources side panel | resource composer, detail panel | 470 px slide-in, 42 px padding, Barlow 36 px sentence case |
+| Attendance thresholds | Change thresholds | Georgia 27 px title |
+| Recording studio | studio dialog | 1120 px |
+
+Primary buttons differ between them too: "Add to calendar" is carolina blue, "Save changes" navy, "Save profile" full-width uppercase.
+Target: `sm` 460 (confirmations), `md` 560 (forms), `lg` 720 (editors, preview); the side panel and the studio keep their shape but use
+the same header, footer and type (N-13).
 
 ## Appendix C: how the audit feeds this plan
 
-The audit thread writes `/mnt/project-files/ui-audit/ISSUES.md`. Each issue's `fix_with` names a component or token from this plan; an
-issue that names none is either a one-off fix (goes to A-09, or to the redesign item of its area) or a gap in this plan (added here).
-Severity re-orders work inside a phase; it does not move work across the split.
+Done for stages 2, 3 and 5 of the testing plan (15 Dec): every row of `ISSUES.md` is in section 3.1 with the item that fixes it. When
+stage 4 runs, an S1 row goes to A-00 and any other row to the component or screen item that owns it. Severity orders work inside a phase;
+it does not move work across the split.
+
+The audit's own spec (`tests/browser/specs/ui-audit.spec.mjs`, `E2E_SUITE=ui-audit`) and its detectors become the "audit detectors
+clean" check in section 9, and the counts in its inventory are the baseline that Phase 4 measures against.
