@@ -54,10 +54,10 @@ one, log an issue with the screenshot that shows it. Then produce `inventory.jso
 
 | Item | How | Count on 15 Dec |
 |---|---|---|
-| Native `<select>` | `grep -rn '<select' features components` | 30 in 25 files, no shared Select |
-| Raw `<input>` outside `components/ui/input.tsx` | `grep -rn '<input' features` | 46 (incl. 7 checkbox, 2 radio, 5 file, 5 date/datetime, 1 range) |
+| Native `<select>` | `grep -rn '<select' features components` | 32 in 25 files, no shared Select |
+| Raw `<input>` outside `components/ui/input.tsx` | `grep -rn '<input' features` | 48 (incl. 7 checkbox, 2 radio, 5 file, 5 date/datetime, 1 range) |
 | Raw `<textarea>` | `grep -rn '<textarea' features` | 7 |
-| Raw `<button>` (not `Button` / `IconButton`) | `grep -rn '<button' features` | about 60 in 28 files |
+| Raw `<button>` (not `Button` / `IconButton`) | `grep -rn '<button' features` | 67 in 28 files |
 | Legacy `className="primary|secondary"` buttons | grep | 9 (public site, archive modal, contact dialog, calendar, admin announcements) |
 | Text-glyph icons (`×`, `→`, `←`, `⌄`, `✓`) | grep | 20 |
 | `!important` in CSS | grep per file | 57 (shared 19, recordings 13, late 12) |
@@ -75,7 +75,7 @@ one, log an issue with the screenshot that shows it. Then produce `inventory.jso
 |---|---|---|---|
 | H1 | A global rule gives every `input`, `select`, `textarea` a border and background with `!important`, so a wrapper that draws its own border gets a second box inside it | `styles/shared.css:105` vs `features/resources/components/resources.module.css:29-34`, `styles/shared.css:28` (`.search input`), `styles/late.css:91-93` (`.scope-picker`) | Double borders on the Resources search and dropdowns (visible in the old baseline), the Attendance and Calendar scope pickers, the Members search |
 | H2 | The same rule (44px min-height, 10/12px padding, border) hits checkboxes, radios, range and file inputs; inside `.modal` they are also `display:block; width:100%` | `styles/shared.css:40`, `:105`; only `.attendance-modal .check-label input` is patched (`features/attendance/attendance.css:99`) | Bloated or stretched checkboxes in Group update, Announcement editor (Pin), Admin "Show deactivated", Admin member editor subgroups; radios in Add notation |
-| H3 | Native dropdowns and pickers are left to the OS | 30 `select`, 5 `date`/`datetime-local`, 5 `type=file` | OS-default arrows and popups that differ per browser, file inputs showing "No file chosen" |
+| H3 | Native dropdowns and pickers are left to the OS | 32 `select`, 5 `date`/`datetime-local`, 5 `type=file` | OS-default arrows and popups that differ per browser, file inputs showing "No file chosen" |
 | H4 | Tailwind v4 utilities live in a cascade layer, the area CSS is unlayered, so area rules beat the primitives' utility classes | `app/globals.css`, `components/ui/*.tsx` | `Input`/`Dialog` sizes and paddings that differ from what their classes say; dialogs with `className="modal"` 500px wide with 38px padding, others 460 to 900px |
 | H5 | Two dialog languages: `.modal` (condensed uppercase 40px title, uppercase 12px labels, full-width submit) vs `FormDialog`/`ConfirmDialog` (24px Inter title, sentence-case labels, right-aligned buttons) | `styles/shared.css:36-41`, `styles/late.css` (`.modal h2`), `components/ui/form-dialog.tsx` | Visibly different dialogs side by side (e.g. Calendar "Add a date" vs Attendance "Edit meeting") |
 | H6 | Serif (Georgia) still used for menus, stats, empty states and attendance headings next to Barlow Condensed and Inter | 56 rules, mostly `features/attendance/attendance.css`, `features/public/public.css`, `features/shell/shell.css` | Mixed type on one screen (old phone baseline of Attendance shows it) |
