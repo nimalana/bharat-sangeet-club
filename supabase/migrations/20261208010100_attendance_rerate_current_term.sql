@@ -166,20 +166,19 @@ begin
     join attendance_rerate_before b on b.session_id = r.session_id and b.member_id = r.member_id
     where (b.status, b.minutes_late, b.unexcused_units) is distinct from (r.status, r.minutes_late, r.unexcused_units)
   loop
-    insert into public.attendance_record_audit(session_id, member_id, previous_status, new_status, source, note, changed_by)
-    values (c.session_id, c.member_id, c.old_status, c.new_status, c.source,
-            'rerate_policy_2026_12: status ' || c.old_status || ' to ' || c.new_status
-              || ', minutes ' || c.old_minutes || ' to ' || c.new_minutes
-              || ', units ' || c.old_units || ' to ' || c.new_units,
-            null);
+    -- The cause goes in with the row itself. Once the audit-trail file has run the table is append-only,
+    -- so setting the cause with a later UPDATE would be refused (this file can run after it: the test
+    -- replays it, and the test project got the audit-trail file first).
+    execute format(
+      'insert into public.attendance_record_audit(session_id, member_id, previous_status, new_status, source, note, changed_by%s)
+       values ($1, $2, $3, $4, $5, $6, null%s)',
+      case when v_has_cause then ', cause' else '' end,
+      case when v_has_cause then ', $7' else '' end)
+    using c.session_id, c.member_id, c.old_status, c.new_status, c.source,
+          'rerate_policy_2026_12: status ' || c.old_status || ' to ' || c.new_status
+            || ', minutes ' || c.old_minutes || ' to ' || c.new_minutes
+            || ', units ' || c.old_units || ' to ' || c.new_units,
+          'rerate_policy_2026_12'::text;
   end loop;
-  if v_has_cause then
-    -- Columns of the audit-trail file; the rows above get their cause too.
-    execute $sql$
-      update public.attendance_record_audit
-      set cause = 'rerate_policy_2026_12'
-      where cause is null and note like 'rerate_policy_2026_12:%'
-    $sql$;
-  end if;
 end
 $rerate$;

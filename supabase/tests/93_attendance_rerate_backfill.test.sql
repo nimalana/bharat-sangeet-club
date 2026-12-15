@@ -154,6 +154,8 @@ begin
   -- the audit trail
   select count(*) into v_audit from public.attendance_record_audit where note like 'rerate_policy_2026_12:%';
   assert v_audit = v_changed, 'one audit row per changed record: ' || v_audit || ' vs ' || v_changed;
+  assert not exists (select 1 from public.attendance_record_audit where note like 'rerate_policy_2026_12:%' and cause is distinct from 'rerate_policy_2026_12'),
+    'every re-rate audit row carries its cause, written on insert';
 
   create temp table bf_after_first as select r.session_id, r.member_id, r.status, r.minutes_late, r.unexcused_units from public.attendance_records r;
 end $$;

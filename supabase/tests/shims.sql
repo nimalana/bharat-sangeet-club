@@ -36,6 +36,11 @@ create table auth.users (
   id uuid primary key default gen_random_uuid(),
   email text,
   raw_user_meta_data jsonb not null default '{}'::jsonb,
+  -- Token columns that hosted Supabase Auth has; bootstrap.sql fills them with '' (see the note there).
+  confirmation_token text,
+  recovery_token text,
+  email_change_token_new text,
+  email_change text,
   banned_until timestamptz,
   created_at timestamptz not null default now()
 );
